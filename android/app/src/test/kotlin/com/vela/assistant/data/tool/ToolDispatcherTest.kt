@@ -23,12 +23,12 @@ class ToolDispatcherTest {
     }
     private val dispatcher = ToolDispatcher(system, mock(), mock(), mock(), mock(), lang)
 
-    // The model is trained on assets/tools.json. A tool declared there without a handler here (or
+    // The model is trained on finetune/tools.json. A tool declared there without a handler here (or
     // the reverse) is a call the app cannot run.
     @Test
     fun `handlers match the declared tools`() {
         val declared = Regex("\"name\"\\s*:\\s*\"(\\w+)\"")
-            .findAll(File("src/main/assets/tools.json").readText()).map { it.groupValues[1] }.toSet()
+            .findAll(File("../../finetune/tools.json").readText()).map { it.groupValues[1] }.toSet()
         assertThat(dispatcher.names).isEqualTo(declared)
     }
 

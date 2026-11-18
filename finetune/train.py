@@ -14,7 +14,7 @@ import torch.nn.functional as F
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
 
 BASE = "google/functiongemma-270m-it"
-TOOLS = json.loads((Path(__file__).parent.parent / "android/app/src/main/assets/tools.json").read_text())
+TOOLS = json.loads((Path(__file__).parent / "tools.json").read_text())
 TOOLSETS = {"core": TOOLS["core"], "obsidian": TOOLS["core"] + TOOLS["obsidian"]}
 NOTES_ON = " Notes are enabled."  # bare prompts have no declarations to show the optional note tools
 

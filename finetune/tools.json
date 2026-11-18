@@ -18,7 +18,7 @@
     {"type": "function", "function": {"name": "open_app", "description": "Open an installed app.", "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "App name."}}, "required": ["name"]}}},
     {"type": "function", "function": {"name": "battery_status", "description": "Say the battery level.", "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {"name": "lookup_contact", "description": "Find a contact's phone number.", "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "Contact name."}}, "required": ["name"]}}},
-    {"type": "function", "function": {"name": "answer_web", "description": "Answer any question or request that no other function handles.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "The question."}}, "required": ["query"]}}}
+    {"type": "function", "function": {"name": "answer_web", "description": "Answer any question or request that no other function handles.", "parameters": {"type": "object", "properties": {}}}}
   ],
   "obsidian": [
     {"type": "function", "function": {"name": "append_note", "description": "Add text to a note.", "parameters": {"type": "object", "properties": {"note": {"type": "string", "description": "Note name."}, "text": {"type": "string", "description": "Text to add."}}, "required": ["note", "text"]}}},

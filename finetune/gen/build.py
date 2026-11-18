@@ -21,7 +21,7 @@ from locales import shared  # noqa: E402
 
 LANGS = sys.argv[1:] or ["en", "es", "pt", "fr", "de", "it"]
 DEV = "You are a model that can do function calling with the following functions"
-TOOLS = json.loads((ROOT.parent / "android/app/src/main/assets/tools.json").read_text())
+TOOLS = json.loads((ROOT / "tools.json").read_text())
 CORE = {t["function"]["name"]: t["function"] for t in TOOLS["core"]}
 OBSIDIAN = {t["function"]["name"]: t["function"] for t in TOOLS["obsidian"]}
 ALL = CORE | OBSIDIAN
@@ -147,7 +147,7 @@ def build(lang, split):
             if tool in OBSIDIAN and rng.random() < 0.5:
                 name, toolset = "answer_web", "core"
             if name == "answer_web":
-                args = {"query": text}
+                args = {}  # the app answers the utterance itself; the model has nothing to copy
             validate(name, args)
             rows.append({
                 "lang": lang, "tool": name, "template_id": f"{lang}.{tid}", "toolset": toolset,
