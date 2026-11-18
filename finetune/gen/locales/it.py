@@ -1,0 +1,222 @@
+WRAP = ["{}", "{}", "{}", "per favore {}", "{} per favore", "ehi {}", "ok {}", "vela {}"]
+UNITS = {"seconds": ("secondo", "secondi"), "minutes": ("minuto", "minuti"), "hours": ("ora", "ore")}
+_MASC = {"monday": "lunedì", "tuesday": "martedì", "wednesday": "mercoledì", "thursday": "giovedì",
+         "friday": "venerdì", "saturday": "sabato"}
+DAYS = (
+    {"today": ["oggi"], "tomorrow": ["domani"]}
+    | {k: [d, f"questo {d}", f"{d} prossimo", f"il prossimo {d}"] for k, d in _MASC.items()}
+    | {"sunday": ["domenica", "questa domenica", "domenica prossima", "la prossima domenica"]}
+)
+
+
+def _per(h):
+    return "di notte" if h < 5 else "di mattina" if h < 12 else "del pomeriggio" if h < 18 else "di sera"
+
+
+def _alle(n, words=False):
+    if n == 1:
+        return "all'una" if words else "all'1"
+    return f"alle {n}"
+
+
+def time(h, m):
+    h12, nh = h % 12 or 12, (h + 1) % 24
+    out = [f"{_alle(h)}:{m:02d}"]
+    if m == 0:
+        out += [f"{_alle(h12, True)} {_per(h)}", _alle(h, True)]
+        out += ["a mezzogiorno"] * (h == 12) + ["a mezzanotte"] * (h == 0)
+    elif m == 30:
+        out.append(f"{_alle(h12, True)} e mezza {_per(h)}")
+    elif m == 15:
+        out.append(f"{_alle(h12, True)} e un quarto {_per(h)}")
+    elif m == 45:
+        out.append(f"{_alle(nh % 12 or 12, True)} meno un quarto {_per(nh)}")
+    else:
+        out.append(f"{_alle(h12, True)} e {m} {_per(h)}")
+    return out
+
+
+DURS = [("30 minuti", 30), ("mezz'ora", 30), ("un'ora", 60), ("1 ora", 60), ("2 ore", 120), ("45 minuti", 45),
+        ("90 minuti", 90), ("15 minuti", 15), ("un'ora e mezza", 90), ("3 ore", 180)]
+
+T = {
+    "set_timer": [
+        "imposta un timer di {dur}", "timer di {dur}", "avvia un conto alla rovescia di {dur}",
+        "avvisami tra {dur}", "conta {dur}", "avvia un timer di {dur}", "mettimi un timer di {dur}",
+        "{dur} di timer", "fammi sapere tra {dur}", "crea un timer di {dur}", "cronometra {dur}",
+        "metti {dur} sul timer",
+    ],
+    "set_alarm": [
+        "metti una sveglia {time}", "svegliami {time}", "sveglia {time}", "imposta la sveglia {time}",
+        "punta la sveglia {time}", "mi serve una sveglia {time}", "svegliami domani {time}",
+        "crea una sveglia {time}", "programma una sveglia {time}", "voglio alzarmi {time} metti una sveglia",
+        "metti una sveglia per domani {time}", "imposta un allarme {time}",
+    ],
+    "get_time": [
+        "che ore sono", "dimmi l'ora", "che ora è", "mi dici l'ora", "che giorno è oggi", "quanti ne abbiamo oggi",
+        "qual è la data di oggi", "sai che ore sono", "ora attuale", "che ore sono adesso",
+        "dimmi che giorno è", "in che giorno siamo",
+    ],
+    "read_agenda": [
+        "cosa ho {day}", "cosa c'è nel mio calendario {day}", "ho qualcosa {day}", "che eventi ho {day}",
+        "che programmi ho {day}", "sono impegnato {day}", "guarda il mio calendario {day}",
+        "che riunioni ho {day}", "ho qualche appuntamento {day}", "com'è la mia agenda {day}",
+        "dimmi i miei eventi {day}", "c'è qualcosa in calendario {day}",
+    ],
+    "create_event": [
+        "aggiungi {title} al calendario {day} {time}", "crea un evento {title} {day} {time}",
+        "segna {title} {day} {time}", "metti {title} in calendario {day} {time}", "pianifica {title} {day} {time}",
+        "nuovo evento {title} {day} {time}", "{day} {time} ho {title} segnalo in calendario",
+        "programma {title} {day} {time}", "aggiungi un evento {day} {time} che si chiama {title}",
+        "crea un appuntamento {title} {day} {time}", "aggiungi {title} {day} {time} per {dur}",
+        "crea un evento {title} {day} {time} di {dur}", "pianifica {title} {day} {time} con una durata di {dur}",
+        "segna {title} {day} {time} che dura {dur}", "nuovo evento di {dur} {title} {day} {time}",
+    ],
+    "play_music": [
+        "metti {q}", "riproduci {q}", "metti musica di {q}", "voglio ascoltare {q}", "mettimi {q}",
+        "metti un po' di {q}", "ascoltare {q}", "metti la canzone {q}", "voglio sentire {q}", "suona {q}",
+        "fammi ascoltare {q}", "ho voglia di ascoltare {q}",
+    ],
+    "pause_music": [
+        "pausa", "metti in pausa la musica", "ferma la musica", "ferma", "interrompi la musica",
+        "metti in pausa la canzone", "ferma la canzone", "fermalo", "togli la musica",
+        "interrompi la riproduzione", "metti in pausa", "ferma un attimo la musica",
+    ],
+    "resume_music": [
+        "continua", "riprendi", "riprendi la musica", "continua con la musica", "riprendi la riproduzione",
+        "rimetti la musica", "premi play", "fai ripartire la musica", "continua a suonare",
+        "continua con la canzone", "togli la pausa", "riprendi la canzone",
+    ],
+    "next_track": [
+        "prossima canzone", "prossima", "salta la canzone", "salta questa canzone", "metti la prossima",
+        "saltala", "un'altra canzone", "cambia canzone", "passa alla prossima", "questa non mi piace saltala",
+        "brano successivo", "avanti",
+    ],
+    "previous_track": [
+        "canzone precedente", "precedente", "torna alla precedente", "metti la precedente", "quella di prima",
+        "torna indietro di una canzone", "brano precedente", "rimetti la canzone di prima",
+        "vai indietro di una canzone", "torna alla canzone precedente", "ancora la precedente",
+        "risuona quella di prima",
+    ],
+    "now_playing": [
+        "che canzone è questa", "cosa sta suonando", "cosa c'è in riproduzione", "chi canta questa",
+        "cosa sto ascoltando", "come si chiama questa canzone", "di chi è questa canzone",
+        "quale canzone sta suonando", "dimmi cosa sta suonando", "che gruppo è questo",
+        "il nome di questa canzone", "che brano è questo",
+    ],
+    "set_volume": [
+        "metti il volume a {pct}", "volume a {pct}", "volume al {pct} per cento", "alza il volume a {pct}",
+        "regola il volume al {pct} per cento", "imposta il volume su {pct}", "volume {pct}",
+        "lascia il volume a {pct}", "voglio il volume al {pct} per cento", "cambia il volume a {pct}",
+        "abbassa il volume a {pct}", "metti l'audio al {pct} per cento",
+    ],
+    "open_app": [
+        "apri {app}", "aprire {app}", "avvia {app}", "vai su {app}", "apri l'applicazione {app}", "lancia {app}",
+        "voglio aprire {app}", "portami su {app}", "aprimi {app}", "apri l'app {app}", "mostrami {app}",
+        "avvia l'app {app}",
+    ],
+    "battery_status": [
+        "quanta batteria ho", "livello della batteria", "quanta batteria mi resta", "com'è la batteria",
+        "percentuale della batteria", "ho batteria", "il telefono è carico", "controlla la batteria",
+        "stato della batteria", "devo caricare il telefono", "quanta carica rimane", "dimmi la batteria",
+    ],
+    "lookup_contact": [
+        "qual è il numero di {name}", "cerca il telefono di {name}", "cerca {name} nei miei contatti",
+        "dimmi il numero di {name}", "ho il numero di {name}", "numero di {name}", "dammi il telefono di {name}",
+        "trova {name} nei contatti", "che numero ha {name}", "trova il contatto di {name}",
+        "mi serve il numero di {name}", "mostrami il contatto di {name}",
+    ],
+    "append_note": [
+        "aggiungi {text} alla mia nota {note}", "segna {text} nella nota {note}",
+        "scrivi {text} nella mia nota {note}", "annota {text} in {note}", "aggiungi {text} a {note}",
+        "nella mia nota {note} aggiungi {text}", "salva {text} nella nota {note}",
+        "metti {text} nella mia nota {note}", "inserisci {text} nella nota {note}",
+        "aggiungi alla nota {note} {text}",
+    ],
+    "read_note": [
+        "leggi la mia nota {note}", "leggimi la nota {note}", "cosa c'è nella mia nota {note}",
+        "leggi la nota {note}", "cosa dice la mia nota {note}", "apri la mia nota {note} e leggila",
+        "dimmi cosa c'è nella nota {note}", "leggimi {note}", "leggi ad alta voce la nota {note}",
+        "cosa ho scritto in {note}",
+    ],
+    "answer_web": [
+        "chi è {person}", "chi era {person}", "quando è nato {person}", "qual è la capitale di {country}",
+        "quante persone vivono a {city}", "che tempo fa a {city}", "parlami di {person}", "dove si trova {city}",
+        "che cos'è {thing}", "come funziona {thing}", "spiegami {thing}", "qual è la popolazione di {country}",
+        "cerca {thing}", "che lingua si parla in {country}", "quanti anni ha {person}", "cosa ha fatto {person}",
+        "cerca informazioni su {thing}", "quanto dista {city}", "{city} è più grande di {country}",
+        "perché è famoso {person}",
+    ],
+}
+
+_ON = ["accendi la torcia", "torcia", "metti la torcia", "attiva la torcia", "accendi la luce",
+       "ho bisogno di luce", "accendi la pila", "fammi luce", "accendimi la torcia",
+       "non vedo niente accendi la torcia"]
+_OFF = ["spegni la torcia", "togli la torcia", "disattiva la torcia", "spegni la luce",
+        "non mi serve più la torcia", "spegnimi la torcia", "torcia spenta", "spegni subito la torcia",
+        "puoi spegnere la torcia", "spegni la pila"]
+_UP = ["alza il volume", "più alto", "alzalo", "alza un po' il volume", "alza la musica",
+       "non sento niente alza", "più volume", "aumenta il volume", "un po' più alto", "alza l'audio"]
+_DOWN = ["abbassa il volume", "più basso", "abbassalo", "abbassa un po' il volume", "abbassa la musica",
+         "è troppo alto", "meno volume", "diminuisci il volume", "un po' più basso", "abbassa l'audio"]
+
+FIXED = {
+    "set_flashlight": [(u, {"on": True}) for u in _ON] + [(u, {"on": False}) for u in _OFF],
+    "change_volume": [(u, {"direction": "up"}) for u in _UP] + [(u, {"direction": "down"}) for u in _DOWN],
+    "set_volume": [("silenzia il telefono", {"percent": 0}), ("metti il muto", {"percent": 0}),
+                   ("volume al massimo", {"percent": 100}), ("metti il volume al massimo", {"percent": 100}),
+                   ("alza il volume al massimo", {"percent": 100}), ("togli l'audio", {"percent": 0}),
+                   ("volume a metà", {"percent": 50}), ("metti il volume a metà", {"percent": 50}),
+                   ("metti il telefono in silenzioso", {"percent": 0}), ("tutto il volume", {"percent": 100})],
+    "set_timer": [("imposta un timer di mezz'ora", {"amount": 30, "unit": "minutes"}),
+                  ("timer di un'ora", {"amount": 1, "unit": "hours"}),
+                  ("conto alla rovescia di un minuto", {"amount": 1, "unit": "minutes"}),
+                  ("avvisami tra mezz'ora", {"amount": 30, "unit": "minutes"}),
+                  ("imposta un timer di un quarto d'ora", {"amount": 15, "unit": "minutes"}),
+                  ("timer di un'ora e mezza", {"amount": 90, "unit": "minutes"}),
+                  ("mettimi un minuto di timer", {"amount": 1, "unit": "minutes"}),
+                  ("avvisami tra un'ora", {"amount": 1, "unit": "hours"}),
+                  ("avvia un timer di un'ora", {"amount": 1, "unit": "hours"}),
+                  ("mezz'ora di timer", {"amount": 30, "unit": "minutes"})],
+    "answer_web": [(u, {}) for u in [
+        "come stai", "raccontami una barzelletta", "come ti chiami", "grazie", "cosa sai fare",
+        "manda una mail a marco", "chiama la mamma", "scrivi a giulia che arrivo tardi",
+        "traduci ciao in francese", "quanto fa 15 per 12", "quanti grammi ha un'oncia", "che tempo fa",
+        "domani piove", "che notizie ci sono oggi", "chi ha vinto la partita ieri sera",
+        "come si fanno i pancake", "fai una foto", "accendi il wifi", "attiva il bluetooth", "portami a casa",
+        "quanto è alto l'everest", "qual è il senso della vita", "scrivi una poesia sul mare", "buongiorno",
+        "ricordami di comprare il latte", "in che anno è finita la seconda guerra mondiale",
+        "quanti anni ha l'universo", "come si scrive coscienza", "qual è la radice quadrata di 144",
+        "ordina una pizza", "prenota un taxi", "quante calorie ha una mela", "cosa significa effimero",
+        "canta una canzone", "ci sei", "lascia stare", "che film ci sono al cinema",
+        "converti 10 miglia in chilometri", "come si fa il nodo alla cravatta", "perché il cielo è blu",
+        "manda un messaggio a papà", "com'è il traffico", "come si scrive scienza",
+        "chi ha inventato il telefono", "mi annoio",
+    ]],
+}
+
+APPS = ["fotocamera", "calcolatrice", "impostazioni", "orologio", "calendario", "galleria", "messaggi",
+        "telefono", "note", "file"]
+MUSIC = ["musica rilassante", "la mia playlist dei preferiti", "qualcosa di allegro", "musica classica",
+         "musica italiana", "le hit del momento", "musica per allenarsi", "lucio dalla", "mina",
+         "un po' di rap"]
+NAMES = ["marco", "maria", "luca rossi", "giulia", "dottoressa bianchi", "mamma", "papà", "chiara",
+         "michele", "zia paola", "paolo conti", "sofia", "davide russo", "nonna", "matteo", "elena",
+         "marta ferrari", "alessandro", "anna", "giuseppe"]
+TITLES = ["dentista", "riunione di team", "pranzo con anna", "palestra", "visita medica",
+          "chiamata con la banca", "cena con la mamma", "parrucchiere", "lezione di yoga",
+          "revisione del progetto", "colloquio con gli insegnanti", "volo per lisbona", "compleanno di luca",
+          "tagliando dell'auto", "caffè con marco", "lezione di piano", "colloquio di lavoro", "veterinario",
+          "serata cinema", "spesa settimanale"]
+NOTES = ["lista della spesa", "idee", "cose da fare", "spesa", "lavoro", "diario", "ricette",
+         "libri da leggere", "viaggi", "appunti riunione", "regali", "progetti"]
+NOTE_TEXT = ["latte", "comprare uova e pane", "chiamare l'elettricista", "prenotare i voli",
+             "pagare l'affitto", "rinnovare il passaporto", "scrivere a laura", "due pomodori",
+             "ritirare il pacco", "annaffiare le piante", "finire la relazione", "nuova idea di progetto"]
+COUNTRIES = ["francia", "giappone", "brasile", "germania", "spagna", "portogallo", "messico", "argentina",
+             "canada", "egitto", "australia", "india", "norvegia", "grecia", "perù", "marocco", "cina", "svezia",
+             "cile", "turchia"]
+THINGS = ["la fotosintesi", "un buco nero", "l'inflazione", "la blockchain", "la teoria della relatività",
+          "un motore elettrico", "l'intelligenza artificiale", "l'effetto serra", "un vaccino", "la borsa",
+          "il dna", "un terremoto", "l'energia solare", "il wifi", "un vulcano", "la democrazia", "il bitcoin",
+          "un mutuo", "la gravità", "il colesterolo"]

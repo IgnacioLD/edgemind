@@ -1,0 +1,27 @@
+{
+  "_comment": "Single source of truth for the router's tool surface. Names are snake_case as LiteRT-LM exposes the Kotlin @Tool functions. Every argument is a span copied from the utterance or a small enum; code does all arithmetic. 'obsidian' tools are declared only when the user enables them.",
+  "core": [
+    {"type": "function", "function": {"name": "set_timer", "description": "Start a countdown timer.", "parameters": {"type": "object", "properties": {"amount": {"type": "integer", "description": "How many units."}, "unit": {"type": "string", "enum": ["seconds", "minutes", "hours"]}}, "required": ["amount", "unit"]}}},
+    {"type": "function", "function": {"name": "set_alarm", "description": "Set an alarm clock for a time of day.", "parameters": {"type": "object", "properties": {"hour": {"type": "integer", "description": "Hour, 0 to 23."}, "minute": {"type": "integer", "description": "Minute, 0 to 59."}}, "required": ["hour", "minute"]}}},
+    {"type": "function", "function": {"name": "get_time", "description": "Tell the current time or date.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "read_agenda", "description": "Read the calendar events of a day.", "parameters": {"type": "object", "properties": {"day": {"type": "string", "enum": ["today", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]}}, "required": ["day"]}}},
+    {"type": "function", "function": {"name": "create_event", "description": "Add an event to the calendar.", "parameters": {"type": "object", "properties": {"title": {"type": "string", "description": "Event title."}, "day": {"type": "string", "enum": ["today", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]}, "hour": {"type": "integer", "description": "Hour, 0 to 23."}, "minute": {"type": "integer", "description": "Minute, 0 to 59."}, "duration_minutes": {"type": "integer", "description": "Length in minutes."}}, "required": ["title", "day", "hour", "minute"]}}},
+    {"type": "function", "function": {"name": "play_music", "description": "Play a song, artist, album or playlist.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "What to play."}}, "required": ["query"]}}},
+    {"type": "function", "function": {"name": "pause_music", "description": "Pause or stop what is playing.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "resume_music", "description": "Resume paused playback.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "next_track", "description": "Skip to the next track.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "previous_track", "description": "Go back to the previous track.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "now_playing", "description": "Say which song is playing.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "set_volume", "description": "Set the volume to an exact level.", "parameters": {"type": "object", "properties": {"percent": {"type": "integer", "description": "Level, 0 to 100."}}, "required": ["percent"]}}},
+    {"type": "function", "function": {"name": "change_volume", "description": "Turn the volume up or down a bit.", "parameters": {"type": "object", "properties": {"direction": {"type": "string", "enum": ["up", "down"]}}, "required": ["direction"]}}},
+    {"type": "function", "function": {"name": "set_flashlight", "description": "Turn the flashlight on or off.", "parameters": {"type": "object", "properties": {"on": {"type": "boolean"}}, "required": ["on"]}}},
+    {"type": "function", "function": {"name": "open_app", "description": "Open an installed app.", "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "App name."}}, "required": ["name"]}}},
+    {"type": "function", "function": {"name": "battery_status", "description": "Say the battery level.", "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {"name": "lookup_contact", "description": "Find a contact's phone number.", "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "Contact name."}}, "required": ["name"]}}},
+    {"type": "function", "function": {"name": "answer_web", "description": "Answer any question or request that no other function handles.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "The question."}}, "required": ["query"]}}}
+  ],
+  "obsidian": [
+    {"type": "function", "function": {"name": "append_note", "description": "Add text to a note.", "parameters": {"type": "object", "properties": {"note": {"type": "string", "description": "Note name."}, "text": {"type": "string", "description": "Text to add."}}, "required": ["note", "text"]}}},
+    {"type": "function", "function": {"name": "read_note", "description": "Read a note aloud.", "parameters": {"type": "object", "properties": {"note": {"type": "string", "description": "Note name."}}, "required": ["note"]}}}
+  ]
+}
