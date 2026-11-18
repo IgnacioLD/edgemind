@@ -56,7 +56,13 @@ class RouterModel @Inject constructor(
     private val tools: Map<String, List<ToolProvider>> by lazy {
         val json = JSONObject(context.assets.open("tools.json").bufferedReader().use { it.readText() })
         fun group(key: String): List<ToolProvider> = json.getJSONArray(key).let { array ->
-            List(array.length()) { tool(Declaration(array.getJSONObject(it).getJSONObject("function").toString())) }
+            List(array.length()) {
+                val declaration = array.getJSONObject(it)
+                // The Kotlin API reads "name" at the top level; the model's own chat template reads
+                // the OpenAI shape, function.name. The entry carries both.
+                declaration.put("name", declaration.getJSONObject("function").getString("name"))
+                tool(Declaration(declaration.toString()))
+            }
         }
         val core = group("core")
         mapOf("core" to core, "obsidian" to core + group("obsidian"))
@@ -117,7 +123,7 @@ class RouterModel @Inject constructor(
                 conversation.close()
             }
             val call = reply.toolCalls.firstOrNull()
-            Timber.i("Routed in ${System.currentTimeMillis() - started}ms: ${call?.name} ${call?.arguments}")
+            Timber.i("Routed in ${System.currentTimeMillis() - started}ms: ${call?.name} ${call?.arguments} text=${reply.contents}")
             // No call at all is treated like any other request Vela has no tool for.
             val spoken = if (call != null) {
                 dispatcher.run(call.name, call.arguments)
