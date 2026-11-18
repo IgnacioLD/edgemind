@@ -44,6 +44,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -84,6 +85,8 @@ fun SettingsSheet(
     modelStatus: ModelStatus,
     activeBackend: String,
     messageCount: Int,
+    obsidianToolsEnabled: Boolean,
+    onObsidianToolsChange: (Boolean) -> Unit,
     onRequestToolPermissions: () -> Unit,
     onResetConversation: () -> Unit,
     onReplayOnboarding: () -> Unit,
@@ -196,6 +199,14 @@ fun SettingsSheet(
                     pill = if (obsidianGranted) StatusPill.Granted else StatusPill.Required,
                     trailing = TrailingIcon.OpenExternal,
                     onClick = { openAllFilesAccessSettings(context) },
+                )
+                Divider()
+                ToggleRow(
+                    icon = Icons.Filled.Folder,
+                    title = "Obsidian tools",
+                    subtitle = "Let the assistant read and write notes. Off by default: extra tools make the model pick the wrong one.",
+                    checked = obsidianToolsEnabled,
+                    onCheckedChange = onObsidianToolsChange,
                 )
             }
 
@@ -405,6 +416,45 @@ private fun ActionRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.size(18.dp),
         )
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Whole row toggles, not just the switch: the switch is a small target.
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

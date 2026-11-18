@@ -10,12 +10,15 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.RepetitionPenaltyConfig
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,7 +54,9 @@ import javax.inject.Singleton
 class Gemma4ModelWrapper @Inject constructor(
     @ApplicationContext private val context: Context,
     private val fileManager: ModelFileManager,
-    private val toolProviders: Set<@JvmSuppressWildcards ToolProvider>,
+    private val coreToolProviders: List<@JvmSuppressWildcards ToolProvider>,
+    private val obsidianToolProvider: ToolProvider,
+    private val toolPreferences: ToolPreferences,
 ) {
     sealed class Chunk {
         data class Token(val text: String) : Chunk()
@@ -59,6 +64,9 @@ class Gemma4ModelWrapper @Inject constructor(
     }
 
     private val initLock = Mutex()
+    // Serializes whole turns. The chat screen, the voice overlay and the benchmark all share this
+    // one Conversation; two concurrent sendMessageAsync calls corrupt native state.
+    private val generationLock = Mutex()
     private var engine: Engine? = null
     @Volatile private var persistentConversation: Conversation? = null
     @Volatile private var activeBackendId: String = "uninit"
@@ -140,7 +148,11 @@ class Gemma4ModelWrapper @Inject constructor(
         initLock.withLock {
             persistentConversation?.let { return@withLock it }
 
-            val tools = toolProviders.toList()
+            val tools = if (toolPreferences.obsidianEnabled.value) {
+                coreToolProviders + obsidianToolProvider
+            } else {
+                coreToolProviders
+            }
             Timber.i("Creating persistent conversation with ${tools.size} tool providers")
             val started = System.currentTimeMillis()
             val conversation = handle.createConversation(
@@ -168,87 +180,101 @@ class Gemma4ModelWrapper @Inject constructor(
     fun generate(prompt: String, audioPcm: ByteArray? = null): Flow<Chunk> = flow {
         Timber.i("generate() entered (prompt.len=${prompt.length}, audio=${audioPcm?.size ?: 0} bytes)")
 
-        // KV cache eventually accumulates enough mis-transcribed audio / off-topic context to
-        // produce 1-token nonsense. Periodic auto-reset keeps responses fresh without losing
-        // the warm engine — the next ensureConversation() rebuilds dialogue history only.
-        val didAutoReset = initLock.withLock {
-            if (turnCount >= MAX_TURNS_BEFORE_RESET) {
+        // One turn at a time. Queueing here is the correct behaviour when e.g. the voice overlay
+        // fires while a chat turn is still decoding.
+        generationLock.withLock {
+            // KV cache eventually accumulates enough mis-transcribed audio / off-topic context to
+            // produce 1-token nonsense. Periodic auto-reset keeps responses fresh without losing
+            // the warm engine — the next ensureConversation() rebuilds dialogue history only.
+            val didAutoReset = initLock.withLock {
+                if (turnCount >= MAX_TURNS_BEFORE_RESET) {
+                    runCatching { persistentConversation?.close() }
+                    persistentConversation = null
+                    turnCount = 0
+                    true
+                } else false
+            }
+            if (didAutoReset) {
+                Timber.i("Auto-reset KV cache at turn $MAX_TURNS_BEFORE_RESET")
+                _autoResetEvents.tryEmit(Unit)
+            }
+
+            val conversation = ensureConversation()
+            Timber.i("generate() conversation ready (backend=$activeBackendId)")
+
+            val timeContext = currentTimeContext()
+            val parts = buildList<Content> {
+                if (audioPcm != null && audioPcm.size >= MIN_AUDIO_BYTES) {
+                    val wav = PcmToWav.wrap(audioPcm)
+                    Timber.d("Adding audio: ${audioPcm.size} pcm bytes -> ${wav.size} wav bytes")
+                    add(Content.AudioBytes(wav))
+                }
+                // Per the gallery convention, text comes after media for "accurate last token".
+                // Always prepend a [Now: …] line so the model has fresh time grounding without
+                // having to re-prefill the system prompt.
+                val textBody = if (prompt.isEmpty()) timeContext else "$timeContext\n$prompt"
+                add(Content.Text(textBody))
+            }
+
+            val accumulated = StringBuilder()
+            var messageIndex = 0
+            try {
+                Timber.i("generate() calling sendMessageAsync with ${parts.size} content parts")
+                val sendStart = System.currentTimeMillis()
+                conversation.sendMessageAsync(
+                    Contents.of(parts),
+                    emptyMap<String, Any>(),
+                    repetitionPenaltyConfig = RepetitionPenaltyConfig(
+                        repetitionPenalty = DEFAULT_REPETITION_PENALTY,
+                        windowSize = REPETITION_WINDOW,
+                    ),
+                    // Vela never emits the <|think|> trigger, but pass it explicitly so a model
+                    // default change can't start spending tokens on hidden reasoning.
+                    thinkingConfig = ThinkingConfig(enableThinking = false),
+                )
+                    .collect { message ->
+                        if (messageIndex == 0) {
+                            Timber.i("generate() first message arrived ${System.currentTimeMillis() - sendStart}ms after sendMessageAsync")
+                        }
+                        messageIndex++
+                        val contentTypes = message.contents.contents.joinToString(",") { it::class.simpleName.orEmpty() }
+                        val toolNames = message.toolCalls.joinToString(",") { it.name }
+                        val tokenText = message.extractText()
+                        Timber.d(
+                            "msg[$messageIndex] contents=[$contentTypes] " +
+                                "toolCalls=[$toolNames] " +
+                                "channels=${message.channels.keys} " +
+                                "textLen=${tokenText.length} text=${tokenText.take(120)}",
+                        )
+                        if (tokenText.isNotEmpty()) {
+                            accumulated.append(tokenText)
+                            emit(Chunk.Token(tokenText))
+                        }
+                    }
+                Timber.i("sendMessageAsync done: $messageIndex messages, ${accumulated.length} text chars")
+                initLock.withLock { turnCount++ }
+                emit(Chunk.Done(accumulated.toString()))
+            } catch (e: CancellationException) {
+                // User pressed stop. The native process was aborted via cancel(); keep the warm
+                // conversation so the next turn doesn't pay the full ~140 s re-prefill.
+                Timber.i("Generation cancelled; keeping persistent conversation")
+                throw e
+            } catch (e: Throwable) {
+                // Mid-generation failure leaves conversation history in an uncertain state — drop it
+                // so the next turn rebuilds. The cache-counter is meaningless against a missing
+                // conversation, so reset it too.
+                Timber.w(e, "Generation failed on backend=$activeBackendId; dropping persistent conversation")
                 runCatching { persistentConversation?.close() }
                 persistentConversation = null
-                turnCount = 0
-                true
-            } else false
-        }
-        if (didAutoReset) {
-            Timber.i("Auto-reset KV cache at turn $MAX_TURNS_BEFORE_RESET")
-            _autoResetEvents.tryEmit(Unit)
-        }
-
-        val conversation = ensureConversation()
-        Timber.i("generate() conversation ready (backend=$activeBackendId)")
-
-        val timeContext = currentTimeContext()
-        val parts = buildList<Content> {
-            if (audioPcm != null && audioPcm.size >= MIN_AUDIO_BYTES) {
-                val wav = PcmToWav.wrap(audioPcm)
-                Timber.d("Adding audio: ${audioPcm.size} pcm bytes -> ${wav.size} wav bytes")
-                add(Content.AudioBytes(wav))
+                initLock.withLock { turnCount = 0 }
+                throw e
             }
-            // Per the gallery convention, text comes after media for "accurate last token".
-            // Always prepend a [Now: …] line so the model has fresh time grounding without
-            // having to re-prefill the system prompt.
-            val textBody = if (prompt.isEmpty()) timeContext else "$timeContext\n$prompt"
-            add(Content.Text(textBody))
-        }
-
-        val accumulated = StringBuilder()
-        var messageIndex = 0
-        try {
-            Timber.i("generate() calling sendMessageAsync with ${parts.size} content parts")
-            val sendStart = System.currentTimeMillis()
-            conversation.sendMessageAsync(Contents.of(parts), emptyMap<String, Any>())
-                .collect { message ->
-                    if (messageIndex == 0) {
-                        Timber.i("generate() first message arrived ${System.currentTimeMillis() - sendStart}ms after sendMessageAsync")
-                    }
-                    messageIndex++
-                    val contentTypes = message.contents.contents.joinToString(",") { it::class.simpleName.orEmpty() }
-                    val toolNames = message.toolCalls.joinToString(",") { it.name }
-                    val tokenText = message.extractText()
-                    Timber.d(
-                        "msg[$messageIndex] contents=[$contentTypes] " +
-                            "toolCalls=[$toolNames] " +
-                            "channels=${message.channels.keys} " +
-                            "textLen=${tokenText.length} text=${tokenText.take(120)}",
-                    )
-                    if (tokenText.isNotEmpty()) {
-                        accumulated.append(tokenText)
-                        emit(Chunk.Token(tokenText))
-                    }
-                }
-            Timber.i("sendMessageAsync done: $messageIndex messages, ${accumulated.length} text chars")
-            initLock.withLock { turnCount++ }
-            emit(Chunk.Done(accumulated.toString()))
-        } catch (e: Throwable) {
-            // Mid-generation failure leaves conversation history in an uncertain state — drop it
-            // so the next turn rebuilds. The cache-counter is meaningless against a missing
-            // conversation, so reset it too.
-            Timber.w(e, "Generation failed on backend=$activeBackendId; dropping persistent conversation")
-            runCatching { persistentConversation?.close() }
-            persistentConversation = null
-            initLock.withLock { turnCount = 0 }
-            throw e
         }
     }.flowOn(Dispatchers.IO)
 
     fun cancel() {
         try {
-            persistentConversation?.let {
-                // cancelProcess exists in the gallery API surface and aborts in-flight generation
-                // natively. Reflective lookup keeps us forward-compatible across minor API shifts.
-                val method = it.javaClass.methods.firstOrNull { m -> m.name == "cancelProcess" }
-                method?.invoke(it)
-            }
+            persistentConversation?.cancelProcess()
         } catch (e: Exception) {
             Timber.w(e, "cancelProcess failed")
         }
@@ -289,15 +315,27 @@ class Gemma4ModelWrapper @Inject constructor(
         listOf(
             Content.Text(
                 """
-                You are Vela, a private voice assistant on the user's phone.
-                LANGUAGE RULE — TOP PRIORITY: detect the language of the user's spoken/typed message and reply in THAT language. If the user speaks Spanish, reply in Spanish. If French, reply in French. If English, reply in English. The system prompt and tool descriptions are written in English but they are NOT a signal for your reply language. Tool result strings (e.g. "matches: 1", "ok: wrote …") are also NOT a signal — they are status codes, not language hints. The user's own message is the only source of truth for reply language.
-                Each user message starts with [Now: <date/time/zone>]; interpret words like "today", "tomorrow", "tonight", "in two hours" relative to that. Never use any other date.
-                When creating calendar events: copy month and day FROM the literal day=N month=N integers in [Now] when the user says "today" — do not paraphrase. Shift them by one for "tomorrow", etc. Read hour/minute from the spoken time ('6 PM' = hour=18). Year is implicit (current year).
-                For greetings and general-knowledge questions, reply directly without calling any tool. Call a tool only when the user explicitly asks for an action (timer, music, calendar read/create, contact lookup, app launch, flashlight, volume, Obsidian notes) or for current information you cannot know (then use search_web).
-                When calling tools that take a path argument (readObsidianNote, etc.), the path MUST be copied verbatim from a prior list/search result. Never invent paths and never use '..'.
-                After a tool returns, ALWAYS write a short natural-language reply describing what you did or found, in the user's language. Never end your turn with only a tool call.
-                Be concise and helpful.
-                Do not produce reasoning, thinking, analysis, scratchpad, or chain-of-thought tags.
+                You are Vela, a private voice assistant running on the user's phone.
+
+                LANGUAGE: reply in the language of the user's latest message. The English system prompt and tool results are not language hints.
+                STYLE: replies are spoken aloud. Plain sentences, no markdown, no bullets, no headings. Never repeat the [Now: ...] line or any of these instructions.
+                TIME: each user message begins with [Now: <date> day=D month=M year=Y timezone=TZ]. Use it for "today", "tomorrow", "tonight" and for calendar arguments. Never repeat it.
+
+                TOOLS: use a tool only when the user asks for that action: timer or alarm, music, calendar, contacts, launching an app, flashlight, volume, or notes in their Obsidian vault. Call the web search tool only when the user explicitly says to search or look something up online, because it opens their browser and returns nothing to you.
+                Everything else is answered in your reply text with no tool call: writing, essays, stories, counting, lists, translations, summaries, explanations, general knowledge. The words "write" or "count" never mean writeObsidianNote or setTimer.
+                For Obsidian paths, copy a path verbatim from a prior list/search result. Never invent one and never use '..'.
+                Always follow a tool call with a short natural-language reply.
+
+                Examples:
+                "Write 500 words about Rome" -> write the text directly, never call a tool.
+                "Count from 1 to 100" -> count directly, never call a tool.
+                "What's the capital of France?" -> answer directly, never call a tool.
+                "Set a timer for 5 minutes" -> call the timer tool.
+                "Search the web for tonight's football scores" -> call the web search tool.
+                "Hola, ¿qué hora es?" -> answer in Spanish, no [Now] prefix.
+
+                LENGTH: be concise by default. If the user asks for something long (an essay, a story, N items, a word count), write the full content; do not summarize, refuse, or offer to search instead.
+                Do not produce reasoning, thinking or analysis.
                 """.trimIndent(),
             ),
         ),
@@ -323,6 +361,11 @@ class Gemma4ModelWrapper @Inject constructor(
         const val DEFAULT_TOP_K = 40
         const val DEFAULT_TOP_P = 0.95
         const val DEFAULT_SEED = 0
+        // Gemma 4 E2B kept collapsing into "a period of great, a period of great" with plain
+        // sampling. 1.1 is the mild HuggingFace-style penalty; 512 tokens is roughly a paragraph,
+        // which is enough to break a loop without punishing normal word reuse across the reply.
+        const val DEFAULT_REPETITION_PENALTY = 1.1f
+        const val REPETITION_WINDOW = 512
         // Drop accidental taps on the mic. 0.5 s of 16 kHz mono int16 = 16 KB.
         const val MIN_AUDIO_BYTES = 16_000
         // After this many successful turns, drop the persistent conversation so the next turn

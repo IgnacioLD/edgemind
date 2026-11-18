@@ -71,7 +71,7 @@ class CalendarTools @Inject constructor(
     // year parameter is gone — we always use the device's current year, which covers the
     // overwhelming majority of voice calendar requests. The model only has to produce
     // small 1-2 digit clusters (month, day, hour, minute) it can emit reliably.
-    @Tool(description = "Adds a new event to the user's primary calendar this year. Take month/day from [Now] or what the user said; take hour/minute from the spoken time (e.g. '6 PM' -> hour=18, minute=0).")
+    @Tool(description = "Adds a new event to the user's primary calendar this year. In [Now] the literal day= and month= integers are today's date; shift day by one for tomorrow. Take hour/minute from the spoken time (e.g. '6 PM' -> hour=18, minute=0).")
     fun createCalendarEvent(
         @ToolParam(description = "Event title.") title: String,
         @ToolParam(description = "Month 1-12.") month: Int,

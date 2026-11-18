@@ -24,15 +24,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -69,7 +72,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,7 +96,6 @@ import com.vela.assistant.presentation.common.theme.StatusError
 import com.vela.assistant.presentation.common.theme.StatusMuted
 import com.vela.assistant.presentation.common.theme.StatusPreparing
 import com.vela.assistant.presentation.common.theme.StatusReady
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,8 +103,8 @@ fun ChatScreen(
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val obsidianToolsEnabled by viewModel.obsidianToolsEnabled.collectAsState()
     val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var settingsOpen by remember { mutableStateOf(false) }
 
@@ -123,12 +124,19 @@ fun ChatScreen(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { /* tools re-check on next call */ }
 
-    LaunchedEffect(uiState.messages.size) {
-        if (uiState.messages.isNotEmpty()) {
-            coroutineScope.launch {
-                listState.animateScrollToItem(uiState.messages.size - 1)
-            }
+    // Follow the conversation while it streams. Keyed on the tail message length too, because a
+    // streaming reply grows the last bubble without changing the message count.
+    val tailLength = uiState.messages.lastOrNull()?.content?.length ?: 0
+    LaunchedEffect(uiState.messages.size, uiState.isLoading, tailLength) {
+        if (uiState.messages.isEmpty() && !uiState.isLoading) return@LaunchedEffect
+        val target = if (uiState.messages.isEmpty()) {
+            0 // loading placeholder
+        } else {
+            uiState.messages.lastIndex + if (uiState.isLoading) 1 else 0
         }
+        // Offset past the item's start so its bottom is visible: a tall streaming bubble would
+        // otherwise keep its newest tokens below the fold. Clamps to the end of the list.
+        listState.scrollToItem(target, scrollOffset = Int.MAX_VALUE)
     }
 
     Scaffold(
@@ -161,6 +169,8 @@ fun ChatScreen(
                 modelStatus = uiState.modelStatus,
                 activeBackend = uiState.activeBackend,
                 messageCount = uiState.messages.size,
+                obsidianToolsEnabled = obsidianToolsEnabled,
+                onObsidianToolsChange = viewModel::setObsidianToolsEnabled,
                 onRequestToolPermissions = {
                     toolPermissionLauncher.launch(
                         arrayOf(
@@ -689,7 +699,9 @@ private fun MessageInputField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .systemBarsPadding()
+            // Bottom-only safeDrawing = nav bar or IME, whichever is larger. Without the IME
+            // inset the keyboard covers the input row (edge-to-edge disables window resize).
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

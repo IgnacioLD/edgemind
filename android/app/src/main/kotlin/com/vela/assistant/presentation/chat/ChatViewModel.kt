@@ -8,6 +8,7 @@ import com.vela.assistant.data.local.AudioRecorder
 import com.vela.assistant.data.local.Gemma4ModelWrapper
 import com.vela.assistant.data.local.ModelBenchmark
 import com.vela.assistant.data.local.OnboardingPreferences
+import com.vela.assistant.data.local.ToolPreferences
 import com.vela.assistant.domain.model.InferenceResult
 import com.vela.assistant.domain.model.Message
 import com.vela.assistant.domain.model.MessageRole
@@ -38,11 +39,14 @@ class ChatViewModel @Inject constructor(
     private val tts: AndroidTtsEngine,
     private val gemma: Gemma4ModelWrapper,
     private val onboardingPreferences: OnboardingPreferences,
+    private val toolPreferences: ToolPreferences,
     private val modelBenchmark: ModelBenchmark,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
+
+    val obsidianToolsEnabled: StateFlow<Boolean> = toolPreferences.obsidianEnabled
 
     // One-shot UI notices (shown via Snackbar). Distinct from `error` in uiState because notices
     // are transient and shouldn't persist as a banner — they fire, surface, dismiss themselves.
@@ -125,12 +129,12 @@ class ChatViewModel @Inject constructor(
         _uiState.update { it.copy(isRecording = true, error = null) }
         recordingJob = viewModelScope.launch {
             try {
-                val pcm = audioRecorder.recordUntilStop(
+                val recording = audioRecorder.recordUntilStop(
                     stopSignal = { !_uiState.value.isRecording },
                 )
                 _uiState.update { it.copy(isRecording = false) }
-                if (pcm.isNotEmpty()) {
-                    sendVoice(pcm)
+                if (recording.speechMs > 0L) {
+                    sendVoice(recording.pcm)
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Recording failed")
@@ -285,6 +289,9 @@ class ChatViewModel @Inject constructor(
     }
 
     fun stopGeneration() {
+        // Abort the native decode first so the Kotlin cancellation doesn't race a still-running
+        // generate loop. The wrapper keeps the conversation warm on cancellation.
+        gemma.cancel()
         generationJob?.cancel()
         generationJob = null
         tts.stop()
@@ -297,6 +304,7 @@ class ChatViewModel @Inject constructor(
     // a sign the persistent conversation has accumulated poisoned context from prior turns.
     fun newConversation() {
         viewModelScope.launch {
+            gemma.cancel()
             generationJob?.cancel()
             generationJob = null
             tts.stop()
@@ -322,6 +330,20 @@ class ChatViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    // Tool schemas are baked into the Conversation, so changing the exposed set requires dropping
+    // it. Messages stay on screen; only the KV cache and dialogue history are lost.
+    fun setObsidianToolsEnabled(enabled: Boolean) {
+        if (toolPreferences.obsidianEnabled.value == enabled) return
+        toolPreferences.setObsidianEnabled(enabled)
+        stopGeneration()
+        viewModelScope.launch {
+            runCatching {
+                gemma.resetConversation()
+                if (gemma.isLoaded()) gemma.preload()
+            }.onFailure { Timber.e(it, "Rebuilding conversation after tool toggle failed") }
+        }
     }
 
     // Flips the onboarding-complete flag back to false. MainActivity collects this StateFlow

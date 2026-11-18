@@ -25,7 +25,7 @@ class SystemTools @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ToolSet {
 
-    @Tool(description = "Sets a countdown timer in the device's clock app. Use for cooking, breaks, reminders, any 'set a timer for N minutes' request.")
+    @Tool(description = "Sets a countdown timer in the device's clock app. Call ONLY when the user asks for a timer, alarm, or countdown of a stated duration. Never for counting, listing, or writing tasks.")
     fun setTimer(
         @ToolParam(description = "Minutes from now to fire the timer (1-1440)") minutes: Int,
         @ToolParam(description = "Optional label shown on the timer notification") label: String = "",
@@ -54,7 +54,7 @@ class SystemTools @Inject constructor(
         }
     }
 
-    @Tool(description = "Searches the web in the user's browser. Use as a fallback for general-knowledge questions you cannot answer locally, current events, or anything that needs fresh information.")
+    @Tool(description = "Opens the user's browser with a search query. It returns no results to you. Use ONLY when the user explicitly asks you to search the web or look something up online. Never for questions you can answer from your own knowledge (history, science, definitions, writing, lists).")
     fun searchWeb(
         @ToolParam(description = "The search query") query: String,
     ): String {

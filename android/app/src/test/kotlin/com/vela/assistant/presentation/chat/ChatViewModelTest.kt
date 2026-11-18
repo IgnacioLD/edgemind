@@ -8,6 +8,7 @@ import com.vela.assistant.data.local.AudioRecorder
 import com.vela.assistant.data.local.Gemma4ModelWrapper
 import com.vela.assistant.data.local.ModelBenchmark
 import com.vela.assistant.data.local.OnboardingPreferences
+import com.vela.assistant.data.local.ToolPreferences
 import com.vela.assistant.domain.model.*
 import com.vela.assistant.domain.repository.ModelAvailabilityRepository
 import com.vela.assistant.domain.usecase.CreateConversationUseCase
@@ -47,6 +48,7 @@ class ChatViewModelTest {
     private lateinit var gemma: Gemma4ModelWrapper
     private lateinit var onboardingPreferences: OnboardingPreferences
     private lateinit var modelBenchmark: ModelBenchmark
+    private lateinit var toolPreferences: ToolPreferences
     private lateinit var viewModel: ChatViewModel
 
     @Before
@@ -60,6 +62,8 @@ class ChatViewModelTest {
         gemma = mock()
         onboardingPreferences = mock()
         modelBenchmark = mock()
+        toolPreferences = mock()
+        whenever(toolPreferences.obsidianEnabled).thenReturn(MutableStateFlow(false))
         whenever(gemma.isLoaded()).thenReturn(true)
         // Stub the auto-reset event stream so the ViewModel's init-block collector doesn't NPE.
         whenever(gemma.autoResetEvents).thenReturn(MutableSharedFlow())
@@ -80,7 +84,7 @@ class ChatViewModelTest {
             flowOf(InferenceResult.Loading)
         )
 
-        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, modelBenchmark)
+        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark)
         advanceUntilIdle()
 
         // When
@@ -105,7 +109,7 @@ class ChatViewModelTest {
             flowOf(InferenceResult.Loading)
         )
 
-        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, modelBenchmark)
+        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark)
         advanceUntilIdle()
 
         // When
@@ -134,7 +138,7 @@ class ChatViewModelTest {
             )
         )
 
-        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, modelBenchmark)
+        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark)
         advanceUntilIdle()
 
         // When

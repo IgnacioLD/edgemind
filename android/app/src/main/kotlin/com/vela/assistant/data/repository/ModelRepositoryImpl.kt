@@ -57,12 +57,23 @@ class ModelRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Timber.e(e, "Inference failed")
-            emit(InferenceResult.Error(e.message ?: "Inference failed", e))
+            emit(InferenceResult.Error(humanMessage(e), e))
         }
-    }
         // Pin upstream + the file check + collect lambda to IO so they never run on Main when the
         // ChatViewModel collects on viewModelScope (Main.immediate). buffer() decouples the
         // producer from UI-side recompositions so a slow recompose can't backpressure the model.
-        .flowOn(Dispatchers.IO)
+    }.flowOn(Dispatchers.IO)
         .buffer()
+
+    // Native failures can carry multi-KB parser dumps; the UI shows a one-line banner.
+    private fun humanMessage(e: Exception): String {
+        val raw = e.message.orEmpty()
+        return when {
+            raw.contains("Failed to parse tool calls") ->
+                "The model produced an unreadable tool call. Try again."
+            raw.length > 200 -> "Inference failed. Check logcat for details."
+            raw.isEmpty() -> "Inference failed"
+            else -> raw
+        }
+    }
 }

@@ -30,9 +30,14 @@ class AudioRecorder @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
+    // Recording plus how much of it was speech. Callers use speechMs to tell "user said nothing"
+    // apart from "user said something quiet", which matters for follow-up listening.
+    data class Recording(val pcm: ByteArray, val speechMs: Long)
+
     // Records PCM until any of:
     //   • the caller's stopSignal returns true (push-to-talk release, hard timer cap, etc.)
     //   • silence-based auto-stop fires (only if silenceTimeoutMs > 0)
+    //   • no speech has been detected for noSpeechTimeoutMs (only if > 0)
     //   • the model's 30s hard limit is reached
     //
     // Silence detection is amplitude/RMS based — primitive but cheap and good enough as a VAD
@@ -46,7 +51,8 @@ class AudioRecorder @Inject constructor(
         silenceTimeoutMs: Long = 0L,
         minSpeechMs: Long = 700L,
         silenceRmsThreshold: Int = 500,
-    ): ByteArray = withContext(Dispatchers.IO) {
+        noSpeechTimeoutMs: Long = 0L,
+    ): Recording = withContext(Dispatchers.IO) {
         check(hasMicPermission()) { "RECORD_AUDIO permission not granted" }
 
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
@@ -62,9 +68,12 @@ class AudioRecorder @Inject constructor(
         record = rec
         recording = true
 
-        val vadEnabled = silenceTimeoutMs > 0L
-        var consecutiveSilenceMs = 0L
-        var speechMs = 0L
+        val tracker = SilenceTracker(
+            silenceTimeoutMs = silenceTimeoutMs,
+            minSpeechMs = minSpeechMs,
+            rmsThreshold = silenceRmsThreshold,
+            noSpeechTimeoutMs = noSpeechTimeoutMs,
+        )
 
         return@withContext try {
             rec.startRecording()
@@ -76,30 +85,19 @@ class AudioRecorder @Inject constructor(
                 val read = rec.read(buffer, 0, buffer.size)
                 if (read > 0) {
                     out.write(buffer, 0, read)
-                    if (vadEnabled) {
-                        val chunkMs = (read.toLong() / BYTES_PER_SAMPLE) * 1000L / SAMPLE_RATE
-                        val rms = computeRms(buffer, read)
-                        if (rms >= silenceRmsThreshold) {
-                            speechMs += chunkMs
-                            consecutiveSilenceMs = 0L
-                        } else {
-                            consecutiveSilenceMs += chunkMs
-                        }
-                        if (speechMs >= minSpeechMs && consecutiveSilenceMs >= silenceTimeoutMs) {
-                            Timber.i(
-                                "VAD stop: speech=${speechMs}ms, trailingSilence=${consecutiveSilenceMs}ms",
-                            )
-                            break
-                        }
+                    val chunkMs = (read.toLong() / BYTES_PER_SAMPLE) * 1000L / SAMPLE_RATE
+                    if (tracker.onChunk(chunkMs, computeRms(buffer, read))) {
+                        Timber.i("VAD stop: speech=${tracker.speechMs}ms")
+                        break
                     }
                 } else if (read < 0) {
                     Timber.w("AudioRecord.read returned $read")
                     break
                 }
             }
-            out.toByteArray().also {
-                Timber.i("Audio captured: ${it.size} bytes (${it.size / BYTES_PER_SAMPLE / SAMPLE_RATE.toFloat()}s)")
-            }
+            val pcm = out.toByteArray()
+            Timber.i("Audio captured: ${pcm.size} bytes (${pcm.size / BYTES_PER_SAMPLE / SAMPLE_RATE.toFloat()}s)")
+            Recording(pcm, tracker.speechMs)
         } finally {
             try { rec.stop() } catch (_: IllegalStateException) {}
             rec.release()
@@ -136,5 +134,31 @@ class AudioRecorder @Inject constructor(
         const val BYTES_PER_SAMPLE = 2 // 16-bit
         const val READ_CHUNK_BYTES = 4096
         const val MAX_DURATION_SEC = 30
+    }
+}
+
+// Stop decision for one take. Extracted so the thresholds are unit-testable without AudioRecord.
+internal class SilenceTracker(
+    private val silenceTimeoutMs: Long,
+    private val minSpeechMs: Long,
+    private val rmsThreshold: Int,
+    private val noSpeechTimeoutMs: Long,
+) {
+    var speechMs: Long = 0L
+        private set
+    private var silenceMs: Long = 0L
+
+    fun onChunk(chunkMs: Long, rms: Int): Boolean {
+        if (rms >= rmsThreshold) {
+            speechMs += chunkMs
+            silenceMs = 0L
+        } else {
+            silenceMs += chunkMs
+        }
+        val trailingSilenceStop =
+            silenceTimeoutMs > 0L && speechMs >= minSpeechMs && silenceMs >= silenceTimeoutMs
+        val noSpeechStop =
+            noSpeechTimeoutMs > 0L && speechMs == 0L && silenceMs >= noSpeechTimeoutMs
+        return trailingSilenceStop || noSpeechStop
     }
 }

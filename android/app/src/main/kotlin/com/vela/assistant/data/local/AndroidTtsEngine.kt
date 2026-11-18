@@ -20,6 +20,7 @@ import kotlin.coroutines.resume
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Speaks final assistant responses via the platform TTS engine.
 // Lazy: doesn't initialize TextToSpeech until first speak() call.
@@ -30,6 +31,11 @@ class AndroidTtsEngine @Inject constructor(
 ) {
     @Volatile private var tts: TextToSpeech? = null
     @Volatile private var ready = false
+    // Set when the engine refuses to initialise (missing engine on the device) or never calls
+    // back. Callers suspend on speech, so they must be released instead of hanging forever.
+    @Volatile private var unavailable = false
+    private val initLock = Any()
+    private val pendingInit = mutableListOf<() -> Unit>()
     private val pendingCallbacks = ConcurrentHashMap<String, () -> Unit>()
     private val idCounter = AtomicInteger()
 
@@ -39,17 +45,27 @@ class AndroidTtsEngine @Inject constructor(
             return
         }
         ensureInitialized {
+            if (!ready) {
+                onDone?.invoke()
+                return@ensureInitialized
+            }
             val id = "vela-${idCounter.incrementAndGet()}"
             if (onDone != null) pendingCallbacks[id] = onDone
             tts?.stop()
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+            val queued = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+            if (queued == TextToSpeech.ERROR) pendingCallbacks.remove(id)?.invoke()
         }
     }
 
-    // Coroutine convenience: suspends until the utterance finishes (or errors). Used by the
-    // VoiceInteractionSession to choreograph "Cargando" → preload → "Dime" → record.
-    suspend fun speakAndAwait(text: String) = suspendCancellableCoroutine<Unit> { cont ->
-        speak(text) { if (cont.isActive) cont.resume(Unit) }
+    // Coroutine convenience: suspends until the utterance finishes (or the engine gives up).
+    // Used by the VoiceInteractionSession to choreograph the loading ack and the final reply.
+    suspend fun speakAndAwait(text: String) {
+        if (text.isBlank()) return
+        withTimeoutOrNull(AWAIT_TIMEOUT_MS) {
+            suspendCancellableCoroutine<Unit> { cont ->
+                speak(text) { if (cont.isActive) cont.resume(Unit) }
+            }
+        }
     }
 
     // Detect the language of the supplied text, set the TTS voice to match (with en-US as a
@@ -61,13 +77,20 @@ class AndroidTtsEngine @Inject constructor(
     suspend fun speakInDetectedLanguageAndAwait(text: String) {
         if (text.isBlank()) return
         val locale = languageDetector.detectLanguage(text)
-        suspendCancellableCoroutine<Unit> { cont ->
-            ensureInitialized {
-                applyLanguageOrFallback(locale)
-                val id = "vela-${idCounter.incrementAndGet()}"
-                pendingCallbacks[id] = { if (cont.isActive) cont.resume(Unit) }
-                tts?.stop()
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        withTimeoutOrNull(AWAIT_TIMEOUT_MS) {
+            suspendCancellableCoroutine<Unit> { cont ->
+                ensureInitialized {
+                    if (!ready) {
+                        if (cont.isActive) cont.resume(Unit)
+                        return@ensureInitialized
+                    }
+                    applyLanguageOrFallback(locale)
+                    val id = "vela-${idCounter.incrementAndGet()}"
+                    pendingCallbacks[id] = { if (cont.isActive) cont.resume(Unit) }
+                    tts?.stop()
+                    val queued = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+                    if (queued == TextToSpeech.ERROR) pendingCallbacks.remove(id)?.invoke()
+                }
             }
         }
     }
@@ -82,17 +105,24 @@ class AndroidTtsEngine @Inject constructor(
     }
 
     fun stop() {
-        // Drop any pending callbacks — caller is intentionally cutting speech short.
+        // Resolve pending awaiters instead of dropping them: a caller suspended in speakAndAwait
+        // would otherwise never resume.
+        val callbacks = pendingCallbacks.values.toList()
         pendingCallbacks.clear()
         tts?.stop()
+        callbacks.forEach { it() }
     }
 
     fun shutdown() {
         pendingCallbacks.clear()
+        synchronized(initLock) {
+            pendingInit.clear()
+            ready = false
+            unavailable = false
+        }
         tts?.stop()
         tts?.shutdown()
         tts = null
-        ready = false
     }
 
     // ── Confirmation chime ─────────────────────────────────────────────────────────────────
@@ -168,41 +198,73 @@ class AndroidTtsEngine @Inject constructor(
 
     private companion object {
         const val CHIME_SAMPLE_RATE = 44_100
+        // Upper bound on TTS initialisation. Real devices report back in well under a second.
+        const val INIT_TIMEOUT_MS = 5_000L
+        // Safety net for an engine that accepts speak() but never fires onDone. Long enough for
+        // any real reply, short enough that a wedged engine can't freeze the assistant for good.
+        const val AWAIT_TIMEOUT_MS = 60_000L
     }
 
     private fun ensureInitialized(onReady: () -> Unit) {
-        if (ready) {
-            onReady()
-            return
-        }
-        if (tts == null) {
+        synchronized(initLock) {
+            if (ready || unavailable) {
+                onReady()
+                return
+            }
+            pendingInit += onReady
+            if (tts != null) return // init already in flight; the callback will drain the queue
+
             tts = TextToSpeech(context) { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    // Hardcoded to English while the app is English-only. If we re-introduce
-                    // localized voices we'd flip back to Locale.getDefault() with this as fallback.
-                    val result = tts?.setLanguage(Locale.US)
-                    if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        Timber.w("TTS US English unavailable on this device")
+                synchronized(initLock) {
+                    if (status == TextToSpeech.SUCCESS) {
+                        // Hardcoded to English while the app is English-only. If we re-introduce
+                        // localized voices we'd flip back to Locale.getDefault() with this as fallback.
+                        val result = tts?.setLanguage(Locale.US)
+                        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                            Timber.w("TTS US English unavailable on this device")
+                        }
+                        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
+                            override fun onDone(utteranceId: String?) {
+                                utteranceId?.let { pendingCallbacks.remove(it)?.invoke() }
+                            }
+                            @Deprecated("Required by base class")
+                            override fun onError(utteranceId: String?) {
+                                utteranceId?.let { pendingCallbacks.remove(it)?.invoke() }
+                            }
+                            override fun onError(utteranceId: String?, errorCode: Int) {
+                                utteranceId?.let { pendingCallbacks.remove(it)?.invoke() }
+                            }
+                        })
+                        ready = true
+                    } else {
+                        Timber.e("TTS init failed: status=$status")
+                        unavailable = true
                     }
-                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) {}
-                        override fun onDone(utteranceId: String?) {
-                            utteranceId?.let { pendingCallbacks.remove(it)?.invoke() }
-                        }
-                        @Deprecated("Required by base class")
-                        override fun onError(utteranceId: String?) {
-                            utteranceId?.let { pendingCallbacks.remove(it)?.invoke() }
-                        }
-                        override fun onError(utteranceId: String?, errorCode: Int) {
-                            utteranceId?.let { pendingCallbacks.remove(it)?.invoke() }
-                        }
-                    })
-                    ready = true
-                    onReady()
-                } else {
-                    Timber.e("TTS init failed: status=$status")
+                    drainInitQueue()
                 }
             }
+
+            // The TextToSpeech callback is not guaranteed if the engine process dies. Without this
+            // the loading ack would leave the voice overlay stuck forever.
+            initHandler.postDelayed({
+                synchronized(initLock) {
+                    if (!ready) {
+                        Timber.w("TTS init timed out")
+                        unavailable = true
+                        drainInitQueue()
+                    }
+                }
+            }, INIT_TIMEOUT_MS)
         }
     }
+
+    // Caller must hold initLock.
+    private fun drainInitQueue() {
+        val callbacks = pendingInit.toList()
+        pendingInit.clear()
+        callbacks.forEach { it() }
+    }
+
+    private val initHandler by lazy { Handler(Looper.getMainLooper()) }
 }

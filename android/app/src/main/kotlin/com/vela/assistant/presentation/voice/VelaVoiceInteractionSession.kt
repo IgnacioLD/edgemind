@@ -18,6 +18,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,39 +124,60 @@ class VelaVoiceInteractionSession(
                 Timber.i("Model already loaded; skipping 'Cargando' prompt")
             }
 
-            // Step 2: start recording right away. No spoken prompt — the status flip is the
-            // cue. Cuts ~700 ms of dead air the user complained about.
-            setStatus(listeningStatus)
-            val pcm = recordWithCap()
-            if (pcm.isEmpty()) {
-                setStatus("I didn't hear anything.")
-                delay(1500)
-                finishGracefully()
-                return
-            }
+            // Step 2: listen, answer, then keep the session open for a short follow-up so a
+            // multi-part request ("set a timer" -> "for ten minutes") works without re-triggering
+            // the assistant. Silence on the follow-up window closes the session.
+            var firstTurn = true
+            var turn = 0
+            while (turn < MAX_TURNS) {
+                setStatus(listeningStatus)
+                val recording = recordWithCap(
+                    capMs = if (firstTurn) FIRST_TURN_CAP_MS else FOLLOW_UP_CAP_MS,
+                    noSpeechTimeoutMs = if (firstTurn) 0L else FOLLOW_UP_NO_SPEECH_MS,
+                )
+                if (recording.speechMs <= 0L) {
+                    if (firstTurn) {
+                        setStatus("I didn't hear anything.")
+                        delay(1200)
+                    }
+                    break
+                }
 
-            // Step 4: send to Gemma, stream the response on screen, speak the final text.
-            setStatus(thinkingStatus)
-            processAudio(pcm)
+                setStatus(thinkingStatus)
+                if (firstTurn) {
+                    // Spoken ack bridges the prefill+decode gap on the first turn.
+                    deps.tts().speakAndAwait(ackPrompt)
+                } else {
+                    // Follow-ups: a chime is enough, and much faster than repeating "OK".
+                    deps.tts().playConfirmChime()
+                }
+                if (!processAudio(recording.pcm)) break
+                firstTurn = false
+                turn++
+                // Let the audio route settle after TTS before reopening the mic.
+                delay(FOLLOW_UP_SETTLE_MS)
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             Timber.e(e, "Orchestrated voice flow failed")
             setStatus("Error: ${e.message}")
             delay(2000)
-            finishGracefully()
         }
+        finishGracefully()
     }
 
-    private suspend fun recordWithCap(): ByteArray {
+    private suspend fun recordWithCap(capMs: Long, noSpeechTimeoutMs: Long): AudioRecorder.Recording {
         if (!deps.audioRecorder().hasMicPermission()) {
             setStatus("Mic permission missing.")
-            return ByteArray(0)
+            return AudioRecorder.Recording(ByteArray(0), 0L)
         }
         recording = true
         stopRequested = false
         // Hard cap as a safety net in case the user is in a noisy environment where the RMS
         // never drops below the silence threshold. VAD is the primary stop signal.
         val capJob = scope.launch {
-            delay(MAX_RECORD_MS)
+            delay(capMs)
             stopRequested = true
         }
         return try {
@@ -164,6 +186,7 @@ class VelaVoiceInteractionSession(
                 silenceTimeoutMs = SILENCE_TIMEOUT_MS,
                 minSpeechMs = MIN_SPEECH_MS,
                 silenceRmsThreshold = SILENCE_RMS_THRESHOLD,
+                noSpeechTimeoutMs = noSpeechTimeoutMs,
             )
         } finally {
             recording = false
@@ -171,20 +194,18 @@ class VelaVoiceInteractionSession(
         }
     }
 
-    private suspend fun processAudio(pcm: ByteArray) {
-        // Bridge the long silence between user-finished-speaking and final-response. Without
-        // this, the user hears nothing for the full prefill+tool-execute+decode duration and
-        // can't tell if the assistant heard them. Short ack ("Vale" / "OK") gives immediate
-        // feedback and only delays inference by ~400ms — a clear net win for perceived latency.
+    // Returns true when a reply was spoken and the session may continue with a follow-up.
+    private suspend fun processAudio(pcm: ByteArray): Boolean {
         setStatus(thinkingStatus)
-        deps.tts().speakAndAwait(ackPrompt)
 
+        var answered = true
         val accumulated = StringBuilder()
         deps.modelRepository()
             .runInference(InferenceRequest(prompt = "", audioPcm = pcm))
             .catch { error ->
                 Timber.e(error, "Voice inference failed")
                 setStatus("Error: ${error.message}")
+                answered = false
             }
             .collect { result ->
                 when (result) {
@@ -199,15 +220,15 @@ class VelaVoiceInteractionSession(
                         // Match the voice to whatever language Gemma chose. Without this the
                         // overlay reads Spanish replies with the device's default English voice.
                         deps.tts().speakInDetectedLanguageAndAwait(result.text)
-                        finishGracefully()
                     }
                     is InferenceResult.Error -> {
                         setStatus(result.message)
                         delay(2000)
-                        finishGracefully()
+                        answered = false
                     }
                 }
             }
+        return answered
     }
 
     private fun setStatus(text: String) {
@@ -233,7 +254,14 @@ class VelaVoiceInteractionSession(
     }
 
     private companion object {
-        const val MAX_RECORD_MS = 12_000L
+        const val FIRST_TURN_CAP_MS = 12_000L
+        const val FOLLOW_UP_CAP_MS = 10_000L
+        // If the user stays silent this long after a reply, close the session instead of making
+        // them wait out the hard cap.
+        const val FOLLOW_UP_NO_SPEECH_MS = 3_000L
+        const val FOLLOW_UP_SETTLE_MS = 200L
+        // First turn + 3 follow-ups. Keeps a runaway session from pinning the mic open.
+        const val MAX_TURNS = 4
         const val SILENCE_TIMEOUT_MS = 1_500L  // ms of trailing silence before auto-stop
         const val MIN_SPEECH_MS = 700L         // require at least this much speech first
         const val SILENCE_RMS_THRESHOLD = 500  // sub-threshold = silence (16-bit signed)

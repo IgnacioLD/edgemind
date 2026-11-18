@@ -12,28 +12,30 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
+// Tools are split in two on purpose. Gemma 4 E2B misroutes badly when ~20 tool schemas are exposed
+// at once (a plain "write a paragraph" request triggered calendar events and Obsidian writes), so
+// the core set is always on and Obsidian is appended only when the user opts in (ToolPreferences).
 @Module
 @InstallIn(SingletonComponent::class)
 object ToolModule {
 
-    @Provides @Singleton @IntoSet
-    fun provideSystemToolsProvider(tools: SystemTools): ToolProvider = tool(tools)
+    @Provides @Singleton
+    fun provideCoreToolProviders(
+        system: SystemTools,
+        calendar: CalendarTools,
+        contacts: ContactsTools,
+        music: MusicTools,
+        device: DeviceTools,
+    ): List<ToolProvider> = listOf(
+        tool(system),
+        tool(calendar),
+        tool(contacts),
+        tool(music),
+        tool(device),
+    )
 
-    @Provides @Singleton @IntoSet
-    fun provideCalendarToolsProvider(tools: CalendarTools): ToolProvider = tool(tools)
-
-    @Provides @Singleton @IntoSet
-    fun provideContactsToolsProvider(tools: ContactsTools): ToolProvider = tool(tools)
-
-    @Provides @Singleton @IntoSet
-    fun provideMusicToolsProvider(tools: MusicTools): ToolProvider = tool(tools)
-
-    @Provides @Singleton @IntoSet
-    fun provideDeviceToolsProvider(tools: DeviceTools): ToolProvider = tool(tools)
-
-    @Provides @Singleton @IntoSet
-    fun provideObsidianToolsProvider(tools: ObsidianTools): ToolProvider = tool(tools)
+    @Provides @Singleton
+    fun provideObsidianToolProvider(tools: ObsidianTools): ToolProvider = tool(tools)
 }
