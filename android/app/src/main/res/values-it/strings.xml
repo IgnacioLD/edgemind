@@ -60,4 +60,6 @@
         <item quantity="one">%d ora</item>
         <item quantity="other">%d ore</item>
     </plurals>
+    <string name="stt_missing">Il riconoscimento vocale non è ancora stato scaricato.</string>
+    <string name="stt_nothing">Scusa, non ho capito.</string>
 </resources>

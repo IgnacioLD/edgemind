@@ -123,6 +123,10 @@ dependencies {
     // is what the model actually requires.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
 
+    // Speech: Parakeet (speech-to-text), Silero (voice activity) and Piper (voices), all on-device.
+    // Stay on 1.x: 2.0 removed the built-in espeak-ng phonemizer that Piper voices need.
+    implementation("k2-fsa:sherpa-onnx:1.13.8@aar")
+
     // LiteRT core runtime — provides libLiteRt.so + libLiteRtClGlAccelerator.so used by the
     // GPU backend. Mirrors google-ai-edge/litert-samples qualcomm/gemma_on_device.
     implementation("com.google.ai.edge.litert:litert:2.1.4")

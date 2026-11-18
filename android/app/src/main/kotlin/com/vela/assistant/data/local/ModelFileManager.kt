@@ -17,6 +17,10 @@ class ModelFileManager @Inject constructor(
     val modelFile: File
         get() = File(context.getExternalFilesDir(MODELS_SUBDIR), MODEL_FILENAME)
 
+    // Parakeet's encoder, decoder, joiner and tokens.txt, unpacked.
+    val speechDir: File
+        get() = File(modelFile.parentFile, "parakeet")
+
     val completionMarker: File
         get() = File(modelFile.parentFile, "${modelFile.name}.ok")
 

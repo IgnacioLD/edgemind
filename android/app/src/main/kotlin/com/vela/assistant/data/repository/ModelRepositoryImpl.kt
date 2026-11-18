@@ -1,6 +1,9 @@
 package com.vela.assistant.data.repository
 
+import com.vela.assistant.R
+import com.vela.assistant.data.local.AppLanguage
 import com.vela.assistant.data.local.RouterModel
+import com.vela.assistant.data.local.SpeechToText
 import com.vela.assistant.data.local.ModelFileManager
 import com.vela.assistant.domain.model.InferenceRequest
 import com.vela.assistant.domain.model.InferenceResult
@@ -18,6 +21,8 @@ import javax.inject.Singleton
 class ModelRepositoryImpl @Inject constructor(
     private val wrapper: RouterModel,
     private val fileManager: ModelFileManager,
+    private val speech: SpeechToText,
+    private val lang: AppLanguage,
 ) : ModelRepository {
 
     override fun runInference(request: InferenceRequest): Flow<InferenceResult> = flow {
@@ -31,7 +36,17 @@ class ModelRepositoryImpl @Inject constructor(
         val started = System.currentTimeMillis()
         var tokenCount = 0
         try {
-            wrapper.generate(request.prompt).collect { chunk ->
+            val prompt = request.audioPcm?.let { pcm ->
+                if (!speech.isAvailable()) {
+                    emit(InferenceResult.Error(lang.text(R.string.stt_missing)))
+                    return@flow
+                }
+                speech.transcribe(pcm).ifEmpty {
+                    emit(InferenceResult.Error(lang.text(R.string.stt_nothing)))
+                    return@flow
+                }
+            } ?: request.prompt
+            wrapper.generate(prompt).collect { chunk ->
                 when (chunk) {
                     is RouterModel.Chunk.Token -> {
                         tokenCount++

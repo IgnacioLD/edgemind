@@ -60,4 +60,6 @@
         <item quantity="one">%d Stunde</item>
         <item quantity="other">%d Stunden</item>
     </plurals>
+    <string name="stt_missing">Die Spracherkennung ist noch nicht heruntergeladen.</string>
+    <string name="stt_nothing">Entschuldigung, das habe ich nicht verstanden.</string>
 </resources>

@@ -39,15 +39,17 @@ def encode(tok, row, bare):
 
 
 class CallOnlyLoss(Trainer):
-    # The stock loss runs the 262k-entry output layer over every prompt position and then ignores
-    # all but the call tokens. That is gigabytes of logits per example; computing them only where
-    # the loss looks is what makes batches above 1 fit on a Mac.
+    # The stock loss runs the 262k-entry output layer over every position and then ignores all but
+    # the call tokens. Batches are left-padded to one fixed length, so the call is always in the
+    # last `tail` positions: logits are computed only there, and every step has the same tensor
+    # shapes (varying shapes make the MPS backend leak until the Mac swaps).
+    tail = 0
+
     def compute_loss(self, model, inputs, return_outputs=False, **kwargs):
-        labels = inputs.pop("labels")
-        hidden = model.model(**inputs).last_hidden_state[:, :-1]
-        target = labels[:, 1:]
-        keep = target != -100
-        loss = F.cross_entropy(model.lm_head(hidden[keep]).float(), target[keep])
+        labels = inputs.pop("labels")[:, -self.tail:]
+        hidden = model.model(**inputs).last_hidden_state[:, -self.tail - 1:-1]
+        logits = model.lm_head(hidden).float()
+        loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), labels.reshape(-1), ignore_index=-100)
         return (loss, None) if return_outputs else loss
 
 
@@ -67,9 +69,11 @@ def main():
     print(f"{len(data)} examples, longest {max(len(d['input_ids']) for d in data)} tokens")
     print("target of first example:", tok.decode([t for t in data[0]["labels"] if t != -100]))
 
+    length = max(len(d["input_ids"]) for d in data)
+    CallOnlyLoss.tail = max(sum(t != -100 for t in d["labels"]) for d in data)
+
     def collate(batch):
-        n = max(len(b["input_ids"]) for b in batch)
-        pad = lambda seq, fill: seq + [fill] * (n - len(seq))  # noqa: E731
+        pad = lambda seq, fill: [fill] * (length - len(seq)) + seq  # noqa: E731
         return {
             "input_ids": torch.tensor([pad(b["input_ids"], tok.pad_token_id) for b in batch]),
             "attention_mask": torch.tensor([pad([1] * len(b["input_ids"]), 0) for b in batch]),
@@ -94,6 +98,7 @@ def main():
             save_strategy="no",
             report_to="none",
             dataloader_pin_memory=False,
+            dataloader_drop_last=True,  # a short last batch would be a new shape
         ),
     ).train()
     model.save_pretrained(args.out)
