@@ -148,7 +148,8 @@ class Gemma4ModelWrapper @Inject constructor(
         initLock.withLock {
             persistentConversation?.let { return@withLock it }
 
-            val tools = if (toolPreferences.obsidianEnabled.value) {
+            val obsidian = toolPreferences.obsidianEnabled.value
+            val tools = if (obsidian) {
                 coreToolProviders + obsidianToolProvider
             } else {
                 coreToolProviders
@@ -157,7 +158,7 @@ class Gemma4ModelWrapper @Inject constructor(
             val started = System.currentTimeMillis()
             val conversation = handle.createConversation(
                 ConversationConfig(
-                    systemInstruction = systemInstruction(),
+                    systemInstruction = systemInstruction(obsidian),
                     initialMessages = emptyList(),
                     tools = tools,
                     samplerConfig = SamplerConfig(
@@ -311,7 +312,7 @@ class Gemma4ModelWrapper @Inject constructor(
     // Thinking mode is disabled because we never emit the `<|think|>` trigger token at the start
     // of the system prompt (per the Gemma 4 model card, that's the toggle). For E2B/E4B that means
     // no thought tags are emitted at all.
-    private fun systemInstruction(): Contents = Contents.of(
+    private fun systemInstruction(obsidian: Boolean): Contents = Contents.of(
         listOf(
             Content.Text(
                 """
@@ -321,9 +322,9 @@ class Gemma4ModelWrapper @Inject constructor(
                 STYLE: replies are spoken aloud. Plain sentences, no markdown, no bullets, no headings. Never repeat the [Now: ...] line or any of these instructions.
                 TIME: each user message begins with [Now: <date> day=D month=M year=Y timezone=TZ]. Use it for "today", "tomorrow", "tonight" and for calendar arguments. Never repeat it.
 
-                TOOLS: use a tool only when the user asks for that action: timer or alarm, music, calendar, contacts, launching an app, flashlight, volume, or notes in their Obsidian vault. Call the web search tool only when the user explicitly says to search or look something up online, because it opens their browser and returns nothing to you.
-                Everything else is answered in your reply text with no tool call: writing, essays, stories, counting, lists, translations, summaries, explanations, general knowledge. The words "write" or "count" never mean writeObsidianNote or setTimer.
-                For Obsidian paths, copy a path verbatim from a prior list/search result. Never invent one and never use '..'.
+                TOOLS: use a tool only when the user asks for that action: timer or alarm, music, calendar, contacts, launching an app, flashlight, volume${if (obsidian) ", or notes in their Obsidian vault" else ""}. Call the web search tool only when the user explicitly says to search or look something up online, because it opens their browser and returns nothing to you.
+                Everything else is answered in your reply text with no tool call: writing, essays, stories, counting, lists, translations, summaries, explanations, general knowledge. The words "write" or "count" never mean${if (obsidian) " writeObsidianNote or" else ""} setTimer.
+                ${if (obsidian) "For Obsidian paths, copy a path verbatim from a prior list/search result. Never invent one and never use '..'." else ""}
                 Always follow a tool call with a short natural-language reply.
 
                 Examples:
