@@ -1,7 +1,7 @@
 """Score an exported router bundle the way the app runs it: LiteRT-LM on CPU, greedy, no declared
 tools, developer text as the system message. Never scores the PyTorch checkpoint.
 
-Run from finetune/:  .venv/bin/python eval.py out/multi-bare/model.litertlm data/eval.multi.jsonl [--limit N]
+Run from finetune/:  .venv/bin/python eval.py out/multi/model.litertlm data/eval.??.stt.jsonl [--limit N]
 
 Gates per language: tool >= 97%, full call >= 92%, action fired on a non-tool request <= 1%.
 """
@@ -71,14 +71,15 @@ def predict(engine, row):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("model")
-    ap.add_argument("data")
+    ap.add_argument("data", nargs="+")
     ap.add_argument("--limit", type=int, default=0, help="rows per language, 0 = all")
     args = ap.parse_args()
 
     by_lang = defaultdict(list)
-    for line in open(args.data):
-        row = json.loads(line)
-        by_lang[row["lang"]].append(row)
+    for path in args.data:
+        for line in open(path):
+            row = json.loads(line)
+            by_lang[row["lang"]].append(row)
     engine = litert_lm.Engine(args.model, max_num_tokens=512)
     failed, started, total = False, time.time(), 0
     for lang, rows in sorted(by_lang.items()):

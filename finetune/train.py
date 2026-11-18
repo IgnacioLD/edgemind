@@ -1,6 +1,6 @@
 """Fine-tune FunctionGemma on the generated router data (full fine-tune, Google's settings).
 
-Run from finetune/:  .venv/bin/python train.py data/train.multi.jsonl runs/multi [--bare]
+Run from finetune/:  .venv/bin/python train.py runs/multi --bare data/train.??.jsonl data/train.??.stt.jsonl
 
 --bare trains without tool declarations in the prompt: the model memorises the fixed tool set, so
 a request costs about 40 prompt tokens instead of about 1,100, at training time and on the phone.
@@ -55,8 +55,8 @@ class CallOnlyLoss(Trainer):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("data")
     ap.add_argument("out")
+    ap.add_argument("data", nargs="+", help="typed and transcribed (.stt) files together")
     ap.add_argument("--bare", action="store_true")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--max-steps", type=int, default=-1)
@@ -65,7 +65,7 @@ def main():
     tok = AutoTokenizer.from_pretrained(BASE)
     model = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32, attn_implementation="eager")
     assert model.config.final_logit_softcapping is None, "CallOnlyLoss skips logit soft-capping"
-    data = [encode(tok, json.loads(line), args.bare) for line in open(args.data)]
+    data = [encode(tok, json.loads(line), args.bare) for path in args.data for line in open(path)]
     print(f"{len(data)} examples, longest {max(len(d['input_ids']) for d in data)} tokens")
     print("target of first example:", tok.decode([t for t in data[0]["labels"] if t != -100]))
 

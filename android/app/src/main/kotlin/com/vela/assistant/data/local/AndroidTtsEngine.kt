@@ -22,12 +22,14 @@ import kotlin.math.sin
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
-// Speaks final assistant responses via the platform TTS engine.
+// Speaks replies with the Piper voice for the app language when it is downloaded, and with the
+// platform TTS engine otherwise.
 // Lazy: doesn't initialize TextToSpeech until first speak() call.
 @Singleton
 class AndroidTtsEngine @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val languageDetector: LanguageDetector,
+    private val lang: AppLanguage,
+    private val piper: PiperVoice,
 ) {
     @Volatile private var tts: TextToSpeech? = null
     @Volatile private var ready = false
@@ -61,6 +63,7 @@ class AndroidTtsEngine @Inject constructor(
     // Used by the VoiceInteractionSession to choreograph the loading ack and the final reply.
     suspend fun speakAndAwait(text: String) {
         if (text.isBlank()) return
+        if (piper.isAvailable()) return piper.speak(text)
         withTimeoutOrNull(AWAIT_TIMEOUT_MS) {
             suspendCancellableCoroutine<Unit> { cont ->
                 speak(text) { if (cont.isActive) cont.resume(Unit) }
@@ -68,15 +71,11 @@ class AndroidTtsEngine @Inject constructor(
         }
     }
 
-    // Detect the language of the supplied text, set the TTS voice to match (with en-US as a
-    // safety net), then speak — returning when the utterance is fully done. Use this for the
-    // model's final response so a Spanish reply gets a Spanish voice instead of being mangled
-    // by the device default. Short fixed prompts ("OK", "Loading") should keep using the
-    // plain speak/speakAndAwait variants — they're language-neutral and there's no point
-    // paying a detection round-trip on them.
-    suspend fun speakInDetectedLanguageAndAwait(text: String) {
+    // Speaks a reply in the app language and returns when it has finished playing.
+    suspend fun speakReplyAndAwait(text: String) {
         if (text.isBlank()) return
-        val locale = languageDetector.detectLanguage(text)
+        if (piper.isAvailable()) return piper.speak(text)
+        val locale = lang.locale
         withTimeoutOrNull(AWAIT_TIMEOUT_MS) {
             suspendCancellableCoroutine<Unit> { cont ->
                 ensureInitialized {
@@ -107,6 +106,7 @@ class AndroidTtsEngine @Inject constructor(
     fun stop() {
         // Resolve pending awaiters instead of dropping them: a caller suspended in speakAndAwait
         // would otherwise never resume.
+        piper.stop()
         val callbacks = pendingCallbacks.values.toList()
         pendingCallbacks.clear()
         tts?.stop()

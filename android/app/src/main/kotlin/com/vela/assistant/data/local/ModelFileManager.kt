@@ -21,6 +21,9 @@ class ModelFileManager @Inject constructor(
     val speechDir: File
         get() = File(modelFile.parentFile, "parakeet")
 
+    // An unpacked Piper voice for one language: the .onnx, tokens.txt and espeak-ng-data.
+    fun voiceDir(languageTag: String): File = File(modelFile.parentFile, "voice-$languageTag")
+
     val completionMarker: File
         get() = File(modelFile.parentFile, "${modelFile.name}.ok")
 

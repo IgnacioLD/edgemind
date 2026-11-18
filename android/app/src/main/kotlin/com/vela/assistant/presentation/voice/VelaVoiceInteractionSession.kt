@@ -219,7 +219,7 @@ class VelaVoiceInteractionSession(
                         setStatus(speakingStatus)
                         // Match the voice to whatever language Gemma chose. Without this the
                         // overlay reads Spanish replies with the device's default English voice.
-                        deps.tts().speakInDetectedLanguageAndAwait(result.text)
+                        deps.tts().speakReplyAndAwait(result.text)
                     }
                     is InferenceResult.Error -> {
                         setStatus(result.message)
