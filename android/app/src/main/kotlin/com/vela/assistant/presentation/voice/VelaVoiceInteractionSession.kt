@@ -10,7 +10,7 @@ import android.widget.TextView
 import com.vela.assistant.R
 import com.vela.assistant.data.local.AndroidTtsEngine
 import com.vela.assistant.data.local.AudioRecorder
-import com.vela.assistant.data.local.Gemma4ModelWrapper
+import com.vela.assistant.data.local.RouterModel
 import com.vela.assistant.domain.model.InferenceRequest
 import com.vela.assistant.domain.model.InferenceResult
 import com.vela.assistant.domain.repository.ModelRepository
@@ -58,7 +58,7 @@ class VelaVoiceInteractionSession(
         fun audioRecorder(): AudioRecorder
         fun tts(): AndroidTtsEngine
         fun modelRepository(): ModelRepository
-        fun gemma(): Gemma4ModelWrapper
+        fun gemma(): RouterModel
     }
 
     private val deps: Deps by lazy {

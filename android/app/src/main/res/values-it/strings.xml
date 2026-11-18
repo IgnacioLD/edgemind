@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Spoken tool replies. The router model never writes prose, so every reply lives here. -->
+    <string name="tool_timer_set">Timer di %1$s avviato.</string>
+    <string name="tool_no_clock_app">Nessuna app orologio su questo telefono può farlo.</string>
+    <string name="tool_alarm_set">Sveglia impostata alle %1$s.</string>
+    <string name="tool_bad_time">Non ho capito l\'orario.</string>
+    <string name="tool_time_now">Sono le %1$s, %2$s.</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_tomorrow">Domani</string>
+    <string name="tool_agenda_none">%1$s: niente in calendario.</string>
+    <string name="tool_agenda_list">%1$s: %2$s.</string>
+    <string name="tool_all_day">tutto il giorno</string>
+    <string name="tool_event_created">Aggiunto: %1$s, %2$s, %3$s.</string>
+    <string name="tool_no_calendar">Nessun calendario su questo telefono accetta nuovi eventi.</string>
+    <string name="perm_calendar">Mi serve il permesso per il calendario. Apri Vela per concederlo.</string>
+    <string name="perm_contacts">Mi serve il permesso per i contatti. Apri Vela per concederlo.</string>
+    <string name="perm_notifications">Per questo mi serve l\'accesso alle notifiche. Apri Vela per concederlo.</string>
+    <string name="perm_storage">Mi serve l\'accesso ai file per le tue note. Apri Vela per concederlo.</string>
+    <string name="tool_music_playing">Riproduco %1$s.</string>
+    <string name="tool_music_opened">Ho aperto %1$s per %2$s, ma non sono riuscita ad avviare la riproduzione.</string>
+    <string name="tool_music_no_app">Nessuna app musicale su questo telefono può riprodurlo.</string>
+    <string name="tool_music_nothing">Non c\'è niente in riproduzione.</string>
+    <string name="tool_music_paused">In pausa.</string>
+    <string name="tool_music_resumed">Riprendo.</string>
+    <string name="tool_music_next">Brano successivo.</string>
+    <string name="tool_music_previous">Brano precedente.</string>
+    <string name="tool_now_playing">%1$s di %2$s.</string>
+    <string name="tool_volume_set">Volume al %1$d per cento.</string>
+    <string name="tool_volume_up">Volume alzato.</string>
+    <string name="tool_volume_down">Volume abbassato.</string>
+    <string name="tool_flash_on">Torcia accesa.</string>
+    <string name="tool_flash_off">Torcia spenta.</string>
+    <string name="tool_no_flash">Questo telefono non ha la torcia.</string>
+    <string name="tool_app_opening">Apro %1$s.</string>
+    <string name="tool_app_not_found">Non ho trovato nessuna app chiamata %1$s.</string>
+    <string name="tool_battery">Batteria al %1$d per cento.</string>
+    <string name="tool_battery_charging">Batteria al %1$d per cento e in carica.</string>
+    <string name="tool_contact_none">Nessun contatto corrisponde a %1$s.</string>
+    <string name="tool_contact_no_number">%1$s non ha un numero di telefono.</string>
+    <string name="tool_contact">%1$s: %2$s.</string>
+    <string name="tool_web_none">Non ho trovato una risposta.</string>
+    <string name="tool_web_off">Le risposte dal web sono disattivate.</string>
+    <string name="tool_web_offline">In questo momento non riesco a collegarmi a internet.</string>
+    <string name="tool_note_added">Aggiunto a %1$s.</string>
+    <string name="tool_note_missing">Non ho trovato nessuna nota chiamata %1$s.</string>
+    <string name="tool_note_empty">%1$s è vuota.</string>
+    <string name="tool_failed">Qualcosa è andato storto.</string>
+    <string name="tool_unknown">Questo non lo so ancora fare.</string>
+    <plurals name="unit_seconds">
+        <item quantity="one">%d secondo</item>
+        <item quantity="other">%d secondi</item>
+    </plurals>
+    <plurals name="unit_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minuti</item>
+    </plurals>
+    <plurals name="unit_hours">
+        <item quantity="one">%d ora</item>
+        <item quantity="other">%d ore</item>
+    </plurals>
+</resources>

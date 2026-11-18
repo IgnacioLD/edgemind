@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Spoken tool replies. The router model never writes prose, so every reply lives here. -->
+    <string name="tool_timer_set">Temporizador de %1$s iniciado.</string>
+    <string name="tool_no_clock_app">Nenhuma app de relógio neste telefone consegue fazer isso.</string>
+    <string name="tool_alarm_set">Alarme definido para as %1$s.</string>
+    <string name="tool_bad_time">Não percebi a hora.</string>
+    <string name="tool_time_now">São %1$s, %2$s.</string>
+    <string name="day_today">Hoje</string>
+    <string name="day_tomorrow">Amanhã</string>
+    <string name="tool_agenda_none">%1$s: não tens nada no calendário.</string>
+    <string name="tool_agenda_list">%1$s: %2$s.</string>
+    <string name="tool_all_day">o dia todo</string>
+    <string name="tool_event_created">Adicionado: %1$s, %2$s, %3$s.</string>
+    <string name="tool_no_calendar">Nenhum calendário neste telefone aceita novos eventos.</string>
+    <string name="perm_calendar">Preciso de permissão do calendário. Abre a Vela para a conceder.</string>
+    <string name="perm_contacts">Preciso de permissão dos contactos. Abre a Vela para a conceder.</string>
+    <string name="perm_notifications">Para isso preciso de acesso às notificações. Abre a Vela para o conceder.</string>
+    <string name="perm_storage">Preciso de acesso aos ficheiros para as tuas notas. Abre a Vela para o conceder.</string>
+    <string name="tool_music_playing">A tocar %1$s.</string>
+    <string name="tool_music_opened">Abri %1$s com %2$s, mas não consegui iniciar a reprodução.</string>
+    <string name="tool_music_no_app">Nenhuma app de música neste telefone consegue tocar isso.</string>
+    <string name="tool_music_nothing">Não está a tocar nada.</string>
+    <string name="tool_music_paused">Em pausa.</string>
+    <string name="tool_music_resumed">A continuar.</string>
+    <string name="tool_music_next">Próxima música.</string>
+    <string name="tool_music_previous">Música anterior.</string>
+    <string name="tool_now_playing">%1$s de %2$s.</string>
+    <string name="tool_volume_set">Volume a %1$d por cento.</string>
+    <string name="tool_volume_up">Volume aumentado.</string>
+    <string name="tool_volume_down">Volume reduzido.</string>
+    <string name="tool_flash_on">Lanterna ligada.</string>
+    <string name="tool_flash_off">Lanterna desligada.</string>
+    <string name="tool_no_flash">Este telefone não tem lanterna.</string>
+    <string name="tool_app_opening">A abrir %1$s.</string>
+    <string name="tool_app_not_found">Não encontrei nenhuma app chamada %1$s.</string>
+    <string name="tool_battery">Bateria a %1$d por cento.</string>
+    <string name="tool_battery_charging">Bateria a %1$d por cento e a carregar.</string>
+    <string name="tool_contact_none">Nenhum contacto corresponde a %1$s.</string>
+    <string name="tool_contact_no_number">%1$s não tem número de telefone.</string>
+    <string name="tool_contact">%1$s: %2$s.</string>
+    <string name="tool_web_none">Não encontrei resposta para isso.</string>
+    <string name="tool_web_off">As respostas da web estão desativadas.</string>
+    <string name="tool_web_offline">Agora não consigo aceder à internet.</string>
+    <string name="tool_note_added">Adicionado a %1$s.</string>
+    <string name="tool_note_missing">Não encontrei nenhuma nota chamada %1$s.</string>
+    <string name="tool_note_empty">%1$s está vazia.</string>
+    <string name="tool_failed">Algo correu mal.</string>
+    <string name="tool_unknown">Isso ainda não sei fazer.</string>
+    <plurals name="unit_seconds">
+        <item quantity="one">%d segundo</item>
+        <item quantity="other">%d segundos</item>
+    </plurals>
+    <plurals name="unit_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="unit_hours">
+        <item quantity="one">%d hora</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
+</resources>

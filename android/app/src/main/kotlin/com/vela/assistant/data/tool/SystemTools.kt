@@ -1,145 +1,165 @@
 package com.vela.assistant.data.tool
 
 import android.app.SearchManager
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.provider.AlarmClock
-import com.google.ai.edge.litertlm.Tool
-import com.google.ai.edge.litertlm.ToolParam
-import com.google.ai.edge.litertlm.ToolSet
+import com.vela.assistant.R
+import com.vela.assistant.data.local.AppLanguage
+import com.vela.assistant.data.local.ToolPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// Tools that work without runtime permissions or special user-granted access.
-// Each function returns a short String the model verbalizes back to the user.
+// Tools that need no runtime permission. Every function returns the sentence Vela speaks.
 @Singleton
 class SystemTools @Inject constructor(
     @ApplicationContext private val context: Context,
-) : ToolSet {
-
-    @Tool(description = "Sets a countdown timer in the device's clock app. Call ONLY when the user asks for a timer, alarm, or countdown of a stated duration. Never for counting, listing, or writing tasks.")
-    fun setTimer(
-        @ToolParam(description = "Minutes from now to fire the timer (1-1440)") minutes: Int,
-        @ToolParam(description = "Optional label shown on the timer notification") label: String = "",
-    ): String {
-        Timber.i("TOOL setTimer(minutes=$minutes, label='$label')")
-        if (minutes <= 0) return "Error: minutes must be positive."
-        val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
-            putExtra(AlarmClock.EXTRA_LENGTH, minutes * 60)
-            putExtra(AlarmClock.EXTRA_MESSAGE, label.ifEmpty { "Vela" })
-            putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+    private val lang: AppLanguage,
+    private val prefs: ToolPreferences,
+) {
+    fun setTimer(amount: Int, unit: String): String {
+        val (seconds, label) = when (unit) {
+            "seconds" -> amount to R.plurals.unit_seconds
+            "minutes" -> amount * 60 to R.plurals.unit_minutes
+            "hours" -> amount * 3600 to R.plurals.unit_hours
+            else -> return lang.text(R.string.tool_bad_time)
         }
-        // Resolve before launching: ACTION_SET_TIMER goes silent on devices where no clock
-        // app handles it, instead of throwing ActivityNotFoundException. Without this check
-        // the tool would log success while nothing actually happens.
-        if (intent.resolveActivity(context.packageManager) == null) {
-            Timber.w("setTimer: no activity resolves ACTION_SET_TIMER")
-            return "No clock app on this device can set timers."
-        }
-        return try {
-            context.startActivity(intent)
-            "Timer set for $minutes minute(s)."
-        } catch (e: Exception) {
-            Timber.w(e, "setTimer startActivity failed")
-            "Failed to set the timer: ${e.message}"
-        }
+        if (amount <= 0 || seconds > 24 * 3600) return lang.text(R.string.tool_bad_time)
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER)
+            .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, "Vela")
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        if (!start(intent)) return lang.text(R.string.tool_no_clock_app)
+        return lang.text(R.string.tool_timer_set, lang.plural(label, amount))
     }
 
-    @Tool(description = "Opens the user's browser with a search query. It returns no results to you. Use ONLY when the user explicitly asks you to search the web or look something up online. Never for questions you can answer from your own knowledge (history, science, definitions, writing, lists).")
-    fun searchWeb(
-        @ToolParam(description = "The search query") query: String,
-    ): String {
-        Timber.i("TOOL searchWeb(query='$query')")
-        if (query.isBlank()) return "Error: query is empty."
-        val webSearch = Intent(Intent.ACTION_WEB_SEARCH).apply {
-            putExtra(SearchManager.QUERY, query)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        return try {
-            context.startActivity(webSearch)
-            "Searching the web for: $query"
-        } catch (e: ActivityNotFoundException) {
-            val url = "https://www.google.com/search?q=" + Uri.encode(query)
-            try {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    },
-                )
-                "Searching the web for: $query"
-            } catch (e2: ActivityNotFoundException) {
-                "No browser available to perform the search."
-            }
-        }
+    fun setAlarm(hour: Int, minute: Int): String {
+        if (hour !in 0..23 || minute !in 0..59) return lang.text(R.string.tool_bad_time)
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM)
+            .putExtra(AlarmClock.EXTRA_HOUR, hour)
+            .putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, "Vela")
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        if (!start(intent)) return lang.text(R.string.tool_no_clock_app)
+        return lang.text(R.string.tool_alarm_set, clock(LocalTime.of(hour, minute)))
     }
 
-    @Tool(description = "Turns the device flashlight on or off.")
-    fun toggleFlashlight(
-        @ToolParam(description = "true to turn on, false to turn off") on: Boolean,
-    ): String {
-        Timber.i("TOOL toggleFlashlight(on=$on)")
+    fun getTime(): String {
+        val now = LocalDateTime.now()
+        val date = now.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(lang.locale))
+        return lang.text(R.string.tool_time_now, clock(now.toLocalTime()), date)
+    }
+
+    fun setFlashlight(on: Boolean): String {
         val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        return try {
-            val cameraId = cm.cameraIdList.firstOrNull { id ->
-                cm.getCameraCharacteristics(id)
-                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            } ?: return "No flashlight on this device."
-            cm.setTorchMode(cameraId, on)
-            if (on) "Flashlight on." else "Flashlight off."
-        } catch (e: Exception) {
-            "Could not toggle flashlight: ${e.message}"
-        }
+        val id = cm.cameraIdList.firstOrNull {
+            cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        } ?: return lang.text(R.string.tool_no_flash)
+        cm.setTorchMode(id, on)
+        return lang.text(if (on) R.string.tool_flash_on else R.string.tool_flash_off)
     }
 
-    @Tool(description = "Sets the media playback volume to a percentage (0 = mute, 100 = max).")
-    fun setVolume(
-        @ToolParam(description = "Volume level, 0 to 100") percent: Int,
-    ): String {
-        Timber.i("TOOL setVolume(percent=$percent)")
+    fun setVolume(percent: Int): String {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val clamped = percent.coerceIn(0, 100)
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val target = clamped * max / 100
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
-        return "Volume set to $clamped%."
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, clamped * max / 100, AudioManager.FLAG_SHOW_UI)
+        return lang.text(R.string.tool_volume_set, clamped)
     }
 
-    @Tool(description = "Opens an installed app by name. Use when the user says 'open X', 'launch X', or 'go to X'.")
-    fun launchApp(
-        @ToolParam(description = "App name as the user would say it (e.g. 'YouTube', 'Chrome', 'Spotify')") appName: String,
-    ): String {
-        Timber.i("TOOL launchApp(appName='$appName')")
-        if (appName.isBlank()) return "Error: app name is empty."
+    fun changeVolume(direction: String): String {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val up = direction == "up"
+        // One platform step is barely audible on most phones; two is what a person means by "a bit".
+        repeat(2) {
+            am.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                AudioManager.FLAG_SHOW_UI,
+            )
+        }
+        return lang.text(if (up) R.string.tool_volume_up else R.string.tool_volume_down)
+    }
+
+    fun openApp(name: String): String {
         val pm = context.packageManager
-        val all = try {
-            pm.getInstalledApplications(PackageManager.GET_META_DATA)
-        } catch (e: Exception) {
-            return "Could not list installed apps: ${e.message}"
-        }
-        val labelled = all.mapNotNull { info ->
-            val label = pm.getApplicationLabel(info).toString()
-            if (label.isBlank()) null else info to label
-        }
-        val exact = labelled.firstOrNull { it.second.equals(appName, ignoreCase = true) }
-        val partial = labelled.firstOrNull { it.second.contains(appName, ignoreCase = true) }
-        val target = exact ?: partial ?: return "Could not find an app named '$appName'."
-        val intent = pm.getLaunchIntentForPackage(target.first.packageName)
-            ?: return "App '${target.second}' has no launcher activity."
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        val launchable = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+        val match = bestMatch(launchable, name) { it.loadLabel(pm).toString() }
+            ?: return lang.text(R.string.tool_app_not_found, name)
+        val intent = pm.getLaunchIntentForPackage(match.activityInfo.packageName)
+            ?: return lang.text(R.string.tool_app_not_found, name)
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return lang.text(R.string.tool_app_opening, match.loadLabel(pm).toString())
+    }
+
+    fun batteryStatus(): String {
+        val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        return lang.text(if (bm.isCharging) R.string.tool_battery_charging else R.string.tool_battery, level)
+    }
+
+    // The catch-all: anything that is not one of Vela's actions. Answers from the Wikipedia of the
+    // user's language, which leaves the device, so it has its own switch.
+    // shortcut: only "who/what is X" questions get a good answer; add dedicated tools (weather,
+    // maths) when they are asked for.
+    fun answerWeb(query: String): String {
+        if (!prefs.webAnswersEnabled.value) return lang.text(R.string.tool_web_off)
+        val host = "https://${lang.tag.value}.wikipedia.org"
         return try {
-            context.startActivity(intent)
-            "Opening ${target.second}."
-        } catch (e: Exception) {
-            "Could not open ${target.second}: ${e.message}"
+            val key = getJson("$host/w/rest.php/v1/search/page?limit=1&q=${Uri.encode(query)}")
+                .optJSONArray("pages")?.optJSONObject(0)?.optString("key").orEmpty()
+            val extract = if (key.isEmpty()) "" else getJson("$host/api/rest_v1/page/summary/${Uri.encode(key)}").optString("extract")
+            if (extract.isBlank()) searchInBrowser(query) else extract.split(SENTENCE_END).take(2).joinToString(" ")
+        } catch (e: IOException) {
+            lang.text(R.string.tool_web_offline)
         }
+    }
+
+    private fun searchInBrowser(query: String): String {
+        start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))
+        return lang.text(R.string.tool_web_none)
+    }
+
+    private fun getJson(url: String): JSONObject {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 4_000
+        conn.readTimeout = 4_000
+        conn.setRequestProperty("User-Agent", "Vela/2 (Android voice assistant)")
+        try {
+            if (conn.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return JSONObject()
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${conn.responseCode}")
+            return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun clock(time: LocalTime): String =
+        time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(lang.locale))
+
+    // Resolve first: these intents do nothing at all on a phone with no handler, instead of throwing.
+    private fun start(intent: Intent): Boolean {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (intent.resolveActivity(context.packageManager) == null) return false
+        context.startActivity(intent)
+        return true
+    }
+
+    private companion object {
+        val SENTENCE_END = Regex("(?<=[.!?])\\s+")
     }
 }

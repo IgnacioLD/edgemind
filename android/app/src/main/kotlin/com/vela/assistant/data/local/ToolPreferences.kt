@@ -29,8 +29,19 @@ class ToolPreferences @Inject constructor(
         _obsidianEnabled.value = enabled
     }
 
+    // On by default: without it every question that is not a device action gets no answer. It is
+    // the only tool that sends anything off the device (the question, to Wikipedia).
+    private val _webAnswersEnabled = MutableStateFlow(prefs.getBoolean(KEY_WEB, true))
+    val webAnswersEnabled: StateFlow<Boolean> = _webAnswersEnabled.asStateFlow()
+
+    fun setWebAnswersEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WEB, enabled).apply()
+        _webAnswersEnabled.value = enabled
+    }
+
     private companion object {
         const val PREFS_NAME = "vela_tools"
         const val KEY_OBSIDIAN = "obsidian_enabled"
+        const val KEY_WEB = "web_answers_enabled"
     }
 }

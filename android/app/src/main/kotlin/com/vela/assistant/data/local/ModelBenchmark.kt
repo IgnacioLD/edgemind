@@ -29,15 +29,10 @@ import javax.inject.Singleton
 // need to be tool-disabled — out of scope for a one-shot dev tool.
 @Singleton
 class ModelBenchmark @Inject constructor(
-    private val gemma: Gemma4ModelWrapper,
+    private val gemma: RouterModel,
     private val fileManager: ModelFileManager,
 ) {
     suspend fun run(): BenchmarkResult? {
-        // Cold-start each run: drop any persistent KV cache so we measure prefill from zero.
-        // Without this, the first run after engine load is "cold" but a second run on the same
-        // session would show a misleadingly small TTFT because the system prompt is cached.
-        gemma.resetConversation()
-
         val backend = gemma.activeBackend()
         val modelFileName = fileManager.modelFile.name
         val modelSizeBytes = fileManager.modelFile.length()
@@ -48,15 +43,15 @@ class ModelBenchmark @Inject constructor(
         val accumulated = StringBuilder()
 
         val completed = withTimeoutOrNull(BENCHMARK_TIMEOUT_MS) {
-            gemma.generate(prompt = BENCHMARK_PROMPT, audioPcm = null).collect { chunk ->
+            gemma.generate(BENCHMARK_PROMPT).collect { chunk ->
                 when (chunk) {
-                    is Gemma4ModelWrapper.Chunk.Token -> {
+                    is RouterModel.Chunk.Token -> {
                         if (firstTokenAt < 0) firstTokenAt = System.currentTimeMillis() - started
                         chunkCount++
                         charCount += chunk.text.length
                         accumulated.append(chunk.text)
                     }
-                    is Gemma4ModelWrapper.Chunk.Done -> Unit
+                    is RouterModel.Chunk.Done -> Unit
                 }
             }
             true
@@ -123,7 +118,7 @@ class ModelBenchmark @Inject constructor(
 
     private companion object {
         const val TAG = "VelaBenchmark"
-        const val BENCHMARK_PROMPT = "What time is it? Set a timer for 5 minutes."
+        const val BENCHMARK_PROMPT = "Set a timer for 5 minutes"
         const val BENCHMARK_TIMEOUT_MS = 60_000L
     }
 }

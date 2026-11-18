@@ -42,10 +42,9 @@ class ModelFileManager @Inject constructor(
     }
 
     private companion object {
-        // Generic (non-NPU) build of Gemma 4 E2B. Runs on GPU/CPU via LiteRT-LM. We tried the
-        // Qualcomm NPU path at length and dropped it — see docs/NPU_INVESTIGATION.md.
-        const val HF_REPO = "litert-community/gemma-4-E2B-it-litert-lm"
-        const val MODEL_FILENAME = "gemma-4-E2B-it.litertlm"
+        // shortcut: no hosted file yet, the router is pushed over adb; set the repo once the fine-tune is published.
+        const val HF_REPO = "litert-community/functiongemma-270m-ft-mobile-actions"
+        const val MODEL_FILENAME = "vela-router.litertlm"
         const val MODELS_SUBDIR = "models"
     }
 }

@@ -9,4 +9,64 @@
     <string name="suggestion_calendar">What\'s on my calendar today?</string>
     <string name="suggestion_alarm">Set an alarm for 8 AM</string>
     <string name="suggestion_now_playing">What song is playing?</string>
+
+    <!-- Spoken tool replies. The router model never writes prose, so every reply lives here. -->
+    <string name="tool_timer_set">Timer set for %1$s.</string>
+    <string name="tool_no_clock_app">No clock app on this phone can do that.</string>
+    <string name="tool_alarm_set">Alarm set for %1$s.</string>
+    <string name="tool_bad_time">I did not understand the time.</string>
+    <string name="tool_time_now">It\'s %1$s, %2$s.</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="tool_agenda_none">%1$s: nothing on your calendar.</string>
+    <string name="tool_agenda_list">%1$s: %2$s.</string>
+    <string name="tool_all_day">all day</string>
+    <string name="tool_event_created">Added: %1$s, %2$s, %3$s.</string>
+    <string name="tool_no_calendar">No calendar on this phone accepts new events.</string>
+    <string name="perm_calendar">I need calendar permission. Open Vela to grant it.</string>
+    <string name="perm_contacts">I need contacts permission. Open Vela to grant it.</string>
+    <string name="perm_notifications">I need notification access for that. Open Vela to grant it.</string>
+    <string name="perm_storage">I need file access for your notes. Open Vela to grant it.</string>
+    <string name="tool_music_playing">Playing %1$s.</string>
+    <string name="tool_music_opened">I opened %1$s for %2$s, but could not start playback.</string>
+    <string name="tool_music_no_app">No music app on this phone can play that.</string>
+    <string name="tool_music_nothing">Nothing is playing.</string>
+    <string name="tool_music_paused">Paused.</string>
+    <string name="tool_music_resumed">Resuming.</string>
+    <string name="tool_music_next">Next track.</string>
+    <string name="tool_music_previous">Previous track.</string>
+    <string name="tool_now_playing">%1$s by %2$s.</string>
+    <string name="tool_volume_set">Volume at %1$d percent.</string>
+    <string name="tool_volume_up">Volume up.</string>
+    <string name="tool_volume_down">Volume down.</string>
+    <string name="tool_flash_on">Flashlight on.</string>
+    <string name="tool_flash_off">Flashlight off.</string>
+    <string name="tool_no_flash">This phone has no flashlight.</string>
+    <string name="tool_app_opening">Opening %1$s.</string>
+    <string name="tool_app_not_found">I could not find an app called %1$s.</string>
+    <string name="tool_battery">Battery at %1$d percent.</string>
+    <string name="tool_battery_charging">Battery at %1$d percent and charging.</string>
+    <string name="tool_contact_none">No contact matches %1$s.</string>
+    <string name="tool_contact_no_number">%1$s has no phone number.</string>
+    <string name="tool_contact">%1$s: %2$s.</string>
+    <string name="tool_web_none">I could not find an answer for that.</string>
+    <string name="tool_web_off">Web answers are turned off.</string>
+    <string name="tool_web_offline">I can\'t reach the internet right now.</string>
+    <string name="tool_note_added">Added to %1$s.</string>
+    <string name="tool_note_missing">I could not find a note called %1$s.</string>
+    <string name="tool_note_empty">%1$s is empty.</string>
+    <string name="tool_failed">Something went wrong with that.</string>
+    <string name="tool_unknown">I can\'t do that yet.</string>
+    <plurals name="unit_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="unit_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="unit_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
 </resources>

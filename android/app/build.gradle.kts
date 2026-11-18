@@ -59,14 +59,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf(
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api"
-        )
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -111,6 +103,9 @@ dependencies {
     // Hilt Dependency Injection
     implementation("com.google.dagger:hilt-android:2.57.2")
     kapt("com.google.dagger:hilt-android-compiler:2.57.2")
+    // LiteRT-LM 0.18+ needs Kotlin 2.4, and Hilt 2.57 bundles a metadata reader that stops at 2.3.
+    // Hilt 2.59+ reads 2.4 but requires AGP 9; drop this line when the build moves to AGP 9.
+    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
 
     // Coroutines
@@ -120,15 +115,13 @@ dependencies {
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
 
-    // Kotlin reflection — litertlm's ReflectionTool reflects over @Tool-annotated functions.
-    implementation("org.jetbrains.kotlin:kotlin-reflect:2.2.21")
 
     // On-device LLM inference — LiteRT-LM (Gemma 4 E2B with native audio).
     // We use this rather than MediaPipe `tasks-genai` because Gemma 4's audio adapter sections are
     // CPU-pinned in the .litertlm but tasks-genai's audio executor is hardcoded GPU-only and fails
     // to load LlmParameters. LiteRT-LM exposes per-modality backends (GPU LLM, CPU audio) which
     // is what the model actually requires.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
 
     // LiteRT core runtime — provides libLiteRt.so + libLiteRtClGlAccelerator.so used by the
     // GPU backend. Mirrors google-ai-edge/litert-samples qualcomm/gemma_on_device.
@@ -182,4 +175,14 @@ dependencies {
 
 kapt {
     correctErrorTypes = true
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        optIn.addAll(
+            "kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+        )
+    }
 }

@@ -5,7 +5,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.vela.assistant.data.local.AndroidTtsEngine
 import com.vela.assistant.data.local.AudioRecorder
-import com.vela.assistant.data.local.Gemma4ModelWrapper
+import com.vela.assistant.data.local.RouterModel
 import com.vela.assistant.data.local.ModelBenchmark
 import com.vela.assistant.data.local.OnboardingPreferences
 import com.vela.assistant.data.local.ToolPreferences
@@ -15,7 +15,6 @@ import com.vela.assistant.domain.usecase.CreateConversationUseCase
 import com.vela.assistant.domain.usecase.SendMessageUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.*
@@ -45,7 +44,7 @@ class ChatViewModelTest {
     private lateinit var modelAvailability: ModelAvailabilityRepository
     private lateinit var audioRecorder: AudioRecorder
     private lateinit var tts: AndroidTtsEngine
-    private lateinit var gemma: Gemma4ModelWrapper
+    private lateinit var gemma: RouterModel
     private lateinit var onboardingPreferences: OnboardingPreferences
     private lateinit var modelBenchmark: ModelBenchmark
     private lateinit var toolPreferences: ToolPreferences
@@ -66,7 +65,6 @@ class ChatViewModelTest {
         whenever(toolPreferences.obsidianEnabled).thenReturn(MutableStateFlow(false))
         whenever(gemma.isLoaded()).thenReturn(true)
         // Stub the auto-reset event stream so the ViewModel's init-block collector doesn't NPE.
-        whenever(gemma.autoResetEvents).thenReturn(MutableSharedFlow())
         whenever(modelAvailability.status).thenReturn(MutableStateFlow(ModelStatus.Ready))
     }
 

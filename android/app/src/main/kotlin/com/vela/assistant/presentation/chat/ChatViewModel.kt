@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vela.assistant.data.local.AndroidTtsEngine
 import com.vela.assistant.data.local.AudioRecorder
-import com.vela.assistant.data.local.Gemma4ModelWrapper
+import com.vela.assistant.data.local.RouterModel
 import com.vela.assistant.data.local.ModelBenchmark
 import com.vela.assistant.data.local.OnboardingPreferences
 import com.vela.assistant.data.local.ToolPreferences
@@ -37,7 +37,7 @@ class ChatViewModel @Inject constructor(
     private val modelAvailability: ModelAvailabilityRepository,
     private val audioRecorder: AudioRecorder,
     private val tts: AndroidTtsEngine,
-    private val gemma: Gemma4ModelWrapper,
+    private val gemma: RouterModel,
     private val onboardingPreferences: OnboardingPreferences,
     private val toolPreferences: ToolPreferences,
     private val modelBenchmark: ModelBenchmark,
@@ -58,16 +58,7 @@ class ChatViewModel @Inject constructor(
 
     init {
         observeModelStatus()
-        observeAutoReset()
         initializeConversation()
-    }
-
-    private fun observeAutoReset() {
-        viewModelScope.launch {
-            gemma.autoResetEvents.collect {
-                _systemNotices.tryEmit("Conversation reset to keep responses fresh.")
-            }
-        }
     }
 
     private fun observeModelStatus() {
@@ -317,7 +308,6 @@ class ChatViewModel @Inject constructor(
                 )
             }
             try {
-                gemma.resetConversation()
                 gemma.preload()
             } catch (e: Exception) {
                 Timber.e(e, "Reset failed")
@@ -332,18 +322,10 @@ class ChatViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 
-    // Tool schemas are baked into the Conversation, so changing the exposed set requires dropping
-    // it. Messages stay on screen; only the KV cache and dialogue history are lost.
+    // Takes effect on the next request: the router declares its tools per utterance.
     fun setObsidianToolsEnabled(enabled: Boolean) {
         if (toolPreferences.obsidianEnabled.value == enabled) return
         toolPreferences.setObsidianEnabled(enabled)
-        stopGeneration()
-        viewModelScope.launch {
-            runCatching {
-                gemma.resetConversation()
-                if (gemma.isLoaded()) gemma.preload()
-            }.onFailure { Timber.e(it, "Rebuilding conversation after tool toggle failed") }
-        }
     }
 
     // Flips the onboarding-complete flag back to false. MainActivity collects this StateFlow

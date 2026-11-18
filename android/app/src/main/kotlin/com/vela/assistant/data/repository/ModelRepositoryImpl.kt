@@ -1,6 +1,6 @@
 package com.vela.assistant.data.repository
 
-import com.vela.assistant.data.local.Gemma4ModelWrapper
+import com.vela.assistant.data.local.RouterModel
 import com.vela.assistant.data.local.ModelFileManager
 import com.vela.assistant.domain.model.InferenceRequest
 import com.vela.assistant.domain.model.InferenceResult
@@ -16,13 +16,13 @@ import javax.inject.Singleton
 
 @Singleton
 class ModelRepositoryImpl @Inject constructor(
-    private val wrapper: Gemma4ModelWrapper,
+    private val wrapper: RouterModel,
     private val fileManager: ModelFileManager,
 ) : ModelRepository {
 
     override fun runInference(request: InferenceRequest): Flow<InferenceResult> = flow {
         if (!fileManager.isModelPresent()) {
-            emit(InferenceResult.Error("Gemma 4 model not downloaded yet."))
+            emit(InferenceResult.Error("Model not downloaded yet."))
             return@flow
         }
 
@@ -31,9 +31,9 @@ class ModelRepositoryImpl @Inject constructor(
         val started = System.currentTimeMillis()
         var tokenCount = 0
         try {
-            wrapper.generate(request.prompt, request.audioPcm).collect { chunk ->
+            wrapper.generate(request.prompt).collect { chunk ->
                 when (chunk) {
-                    is Gemma4ModelWrapper.Chunk.Token -> {
+                    is RouterModel.Chunk.Token -> {
                         tokenCount++
                         emit(
                             InferenceResult.Streaming(
@@ -42,7 +42,7 @@ class ModelRepositoryImpl @Inject constructor(
                             ),
                         )
                     }
-                    is Gemma4ModelWrapper.Chunk.Done -> {
+                    is RouterModel.Chunk.Done -> {
                         val elapsed = System.currentTimeMillis() - started
                         Timber.i("Generation complete: $tokenCount chunks in ${elapsed}ms")
                         emit(

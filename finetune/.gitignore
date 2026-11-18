@@ -4,3 +4,4 @@ runs/
 __pycache__/
 .venv-export/
 data/
+*.log

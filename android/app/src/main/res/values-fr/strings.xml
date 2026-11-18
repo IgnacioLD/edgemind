@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Spoken tool replies. The router model never writes prose, so every reply lives here. -->
+    <string name="tool_timer_set">Minuteur de %1$s lancé.</string>
+    <string name="tool_no_clock_app">Aucune application d\'horloge sur ce téléphone ne peut le faire.</string>
+    <string name="tool_alarm_set">Alarme réglée à %1$s.</string>
+    <string name="tool_bad_time">Je n\'ai pas compris l\'heure.</string>
+    <string name="tool_time_now">Il est %1$s, %2$s.</string>
+    <string name="day_today">Aujourd\'hui</string>
+    <string name="day_tomorrow">Demain</string>
+    <string name="tool_agenda_none">%1$s : rien dans ton agenda.</string>
+    <string name="tool_agenda_list">%1$s : %2$s.</string>
+    <string name="tool_all_day">toute la journée</string>
+    <string name="tool_event_created">Ajouté : %1$s, %2$s, %3$s.</string>
+    <string name="tool_no_calendar">Aucun agenda sur ce téléphone n\'accepte de nouveaux événements.</string>
+    <string name="perm_calendar">J\'ai besoin de l\'accès à l\'agenda. Ouvre Vela pour l\'autoriser.</string>
+    <string name="perm_contacts">J\'ai besoin de l\'accès aux contacts. Ouvre Vela pour l\'autoriser.</string>
+    <string name="perm_notifications">Pour ça j\'ai besoin de l\'accès aux notifications. Ouvre Vela pour l\'autoriser.</string>
+    <string name="perm_storage">J\'ai besoin de l\'accès aux fichiers pour tes notes. Ouvre Vela pour l\'autoriser.</string>
+    <string name="tool_music_playing">Lecture de %1$s.</string>
+    <string name="tool_music_opened">J\'ai ouvert %1$s pour %2$s, mais je n\'ai pas pu lancer la lecture.</string>
+    <string name="tool_music_no_app">Aucune application de musique sur ce téléphone ne peut lire ça.</string>
+    <string name="tool_music_nothing">Rien n\'est en cours de lecture.</string>
+    <string name="tool_music_paused">En pause.</string>
+    <string name="tool_music_resumed">Je reprends.</string>
+    <string name="tool_music_next">Morceau suivant.</string>
+    <string name="tool_music_previous">Morceau précédent.</string>
+    <string name="tool_now_playing">%1$s de %2$s.</string>
+    <string name="tool_volume_set">Volume à %1$d pour cent.</string>
+    <string name="tool_volume_up">Volume augmenté.</string>
+    <string name="tool_volume_down">Volume baissé.</string>
+    <string name="tool_flash_on">Lampe torche allumée.</string>
+    <string name="tool_flash_off">Lampe torche éteinte.</string>
+    <string name="tool_no_flash">Ce téléphone n\'a pas de lampe torche.</string>
+    <string name="tool_app_opening">J\'ouvre %1$s.</string>
+    <string name="tool_app_not_found">Je n\'ai pas trouvé d\'application appelée %1$s.</string>
+    <string name="tool_battery">Batterie à %1$d pour cent.</string>
+    <string name="tool_battery_charging">Batterie à %1$d pour cent, en charge.</string>
+    <string name="tool_contact_none">Aucun contact ne correspond à %1$s.</string>
+    <string name="tool_contact_no_number">%1$s n\'a pas de numéro de téléphone.</string>
+    <string name="tool_contact">%1$s : %2$s.</string>
+    <string name="tool_web_none">Je n\'ai pas trouvé de réponse à ça.</string>
+    <string name="tool_web_off">Les réponses web sont désactivées.</string>
+    <string name="tool_web_offline">Je n\'arrive pas à accéder à internet pour le moment.</string>
+    <string name="tool_note_added">Ajouté à %1$s.</string>
+    <string name="tool_note_missing">Je n\'ai pas trouvé de note appelée %1$s.</string>
+    <string name="tool_note_empty">%1$s est vide.</string>
+    <string name="tool_failed">Quelque chose s\'est mal passé.</string>
+    <string name="tool_unknown">Je ne sais pas encore faire ça.</string>
+    <plurals name="unit_seconds">
+        <item quantity="one">%d seconde</item>
+        <item quantity="other">%d secondes</item>
+    </plurals>
+    <plurals name="unit_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="unit_hours">
+        <item quantity="one">%d heure</item>
+        <item quantity="other">%d heures</item>
+    </plurals>
+</resources>
