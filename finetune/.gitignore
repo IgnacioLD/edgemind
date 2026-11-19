@@ -5,3 +5,4 @@ __pycache__/
 .venv-export/
 data/
 *.log
+data-v2/

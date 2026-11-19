@@ -84,6 +84,12 @@ def sample(tool, L, lang, split, rng):
     elif tool == "play_music":
         s["q"] = pick(rng, shared.MUSIC + L.MUSIC, split)
         args = {"query": s["q"]}
+    elif tool == "search_music":
+        s["q"] = pick(rng, shared.MUSIC + L.MUSIC, split)
+        args = {"query": s["q"]}
+    elif tool == "search_maps":
+        s["p"] = pick(rng, shared.CITIES + L.PLACES, split)
+        args = {"query": s["p"]}
     elif tool == "set_volume":
         pct = rng.choice(range(0, 101, 5))
         s["pct"] = str(pct)

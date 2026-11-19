@@ -20,6 +20,8 @@
     <string name="perm_storage">J\'ai besoin de l\'accès aux fichiers pour tes notes. Ouvre Nico pour l\'autoriser.</string>
     <string name="tool_music_playing">Lecture de %1$s.</string>
     <string name="tool_music_opened">J\'ai ouvert %1$s pour %2$s, mais je n\'ai pas pu lancer la lecture.</string>
+    <string name="tool_search_showing">Voici ce que j\'ai trouvé pour %1$s.</string>
+    <string name="tool_maps_no_app">Aucune application de cartes sur ce téléphone ne peut faire ça.</string>
     <string name="tool_music_no_app">Aucune application de musique sur ce téléphone ne peut lire ça.</string>
     <string name="tool_music_nothing">Rien n\'est en cours de lecture.</string>
     <string name="tool_music_paused">En pause.</string>

@@ -29,6 +29,8 @@
     <string name="perm_storage">I need file access for your notes. Open Nico to grant it.</string>
     <string name="tool_music_playing">Playing %1$s.</string>
     <string name="tool_music_opened">I opened %1$s for %2$s, but could not start playback.</string>
+    <string name="tool_search_showing">Here is what I found for %1$s.</string>
+    <string name="tool_maps_no_app">No maps app on this phone can do that.</string>
     <string name="tool_music_no_app">No music app on this phone can play that.</string>
     <string name="tool_music_nothing">Nothing is playing.</string>
     <string name="tool_music_paused">Paused.</string>

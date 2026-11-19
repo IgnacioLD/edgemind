@@ -30,6 +30,8 @@ class ToolDispatcher @Inject constructor(
             calendar.createEvent(a.str("title"), a.str("day"), a.int("hour"), a.int("minute"), a.intOr("duration_minutes", 60))
         },
         "play_music" to { a -> music.playMusic(a.str("query")) },
+        "search_music" to { a -> music.searchMusic(a.str("query")) },
+        "search_maps" to { a -> system.searchMaps(a.str("query")) },
         "pause_music" to { _ -> music.pauseMusic() },
         "resume_music" to { _ -> music.resumeMusic() },
         "next_track" to { _ -> music.nextTrack() },

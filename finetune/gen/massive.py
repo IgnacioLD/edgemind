@@ -20,14 +20,15 @@ from build import DEV
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = {"en": "en-US", "es": "es-ES", "pt": "pt-PT", "fr": "fr-FR", "de": "de-DE", "it": "it-IT"}
 # Intents Nico has no tool for. Left out on purpose: anything a person could fairly expect a Nico
-# tool to take (lights vs flashlight, lists vs notes, radio/podcasts vs music, date and time).
+# tool to take (lights vs flashlight, lists vs notes, radio/podcasts vs music, date and time,
+# places and directions vs the map).
 NO_TOOL = {
     "alarm_query", "alarm_remove", "calendar_remove", "cooking_query", "cooking_recipe", "datetime_convert",
     "email_query", "email_sendemail", "general_greet", "general_joke", "general_quirky", "iot_cleaning", "iot_coffee",
     "iot_wemo_off", "iot_wemo_on", "news_query", "play_game", "qa_currency", "qa_definition", "qa_factoid", "qa_maths",
-    "qa_stock", "recommendation_events", "recommendation_locations", "recommendation_movies", "social_post",
-    "social_query", "takeaway_order", "takeaway_query", "transport_query", "transport_taxi", "transport_ticket",
-    "transport_traffic", "weather_query",
+    "qa_stock", "recommendation_events", "recommendation_movies", "social_post",
+    "social_query", "takeaway_order", "takeaway_query", "transport_taxi", "transport_ticket",
+    "weather_query",
 }
 # Intents that are one Nico tool whatever the wording. Arguments are known only for the volume pair.
 TOOL = {"audio_volume_up": ("change_volume", {"direction": "up"}), "audio_volume_down": ("change_volume", {"direction": "down"}),

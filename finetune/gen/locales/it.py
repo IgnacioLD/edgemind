@@ -112,7 +112,7 @@ T = {
     ],
     "open_app": [
         "apri {app}", "aprire {app}", "avvia {app}", "vai su {app}", "apri l'applicazione {app}", "lancia {app}",
-        "voglio aprire {app}", "portami su {app}", "aprimi {app}", "apri l'app {app}", "mostrami {app}",
+        "voglio aprire {app}", "aprimi {app}", "apri l'app {app}", "mostrami {app}",
         "avvia l'app {app}",
     ],
     "battery_status": [
@@ -183,7 +183,7 @@ FIXED = {
         "manda una mail a marco", "chiama la mamma", "scrivi a giulia che arrivo tardi",
         "traduci ciao in francese", "quanto fa 15 per 12", "quanti grammi ha un'oncia", "che tempo fa",
         "domani piove", "che notizie ci sono oggi", "chi ha vinto la partita ieri sera",
-        "come si fanno i pancake", "fai una foto", "accendi il wifi", "attiva il bluetooth", "portami a casa",
+        "come si fanno i pancake", "fai una foto", "accendi il wifi", "attiva il bluetooth", 
         "quanto è alto l'everest", "qual è il senso della vita", "scrivi una poesia sul mare", "buongiorno",
         "ricordami di comprare il latte", "in che anno è finita la seconda guerra mondiale",
         "quanti anni ha l'universo", "come si scrive coscienza", "qual è la radice quadrata di 144",
@@ -220,3 +220,8 @@ THINGS = ["la fotosintesi", "un buco nero", "l'inflazione", "la blockchain", "la
           "un motore elettrico", "l'intelligenza artificiale", "l'effetto serra", "un vaccino", "la borsa",
           "il dna", "un terremoto", "l'energia solare", "il wifi", "un vulcano", "la democrazia", "il bitcoin",
           "un mutuo", "la gravità", "il colesterolo"]
+
+# Added with the search tools.
+T["search_music"] = ["cerca {q} su metrolist", "cerca canzoni di {q}", "cerca musica di {q}", "cercami {q} nell'app di musica", "cerca la canzone {q}", "trova canzoni di {q}", "mostrami canzoni di {q}", "cerca {q} nella mia musica", "cerca l'album {q}", "trovami musica di {q}", "fammi vedere le canzoni di {q}", "cerca in metrolist {q}"]
+T["search_maps"] = ["cerca {p} sulla mappa", "cerca {p} su google maps", "mostrami {p} sulla mappa", "come arrivo verso {p}", "portami verso {p}", "naviga verso {p}", "percorso verso {p}", "cerca su maps {p}", "trova {p} sulla mappa", "mostra {p} su google maps", "indicazioni verso {p}", "voglio andare verso {p}", "guidami verso {p}"]
+PLACES = ["la farmacia più vicina", "un ristorante italiano", "un distributore di benzina", "l'aeroporto", "casa", "il lavoro", "un supermercato qui vicino", "la stazione dei treni", "bar vicino a me", "villa borghese", "il colosseo", "un ospedale", "un bancomat", "il centro", "un parcheggio", "il panificio più vicino", "un hotel a milano", "la spiaggia", "una pizzeria", "la biblioteca", "via roma 12", "la stazione degli autobus", "un ristorante vegano", "il cinema", "una ferramenta"]

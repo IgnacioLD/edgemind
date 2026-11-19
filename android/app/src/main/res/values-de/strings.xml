@@ -20,6 +20,8 @@
     <string name="perm_storage">Ich brauche Dateizugriff für deine Notizen. Öffne Nico, um ihn zu erlauben.</string>
     <string name="tool_music_playing">Ich spiele %1$s.</string>
     <string name="tool_music_opened">Ich habe %1$s für %2$s geöffnet, konnte die Wiedergabe aber nicht starten.</string>
+    <string name="tool_search_showing">Das habe ich zu %1$s gefunden.</string>
+    <string name="tool_maps_no_app">Keine Karten-App auf diesem Handy kann das.</string>
     <string name="tool_music_no_app">Keine Musik-App auf diesem Handy kann das abspielen.</string>
     <string name="tool_music_nothing">Es läuft gerade nichts.</string>
     <string name="tool_music_paused">Pausiert.</string>

@@ -94,7 +94,7 @@ T = {
     ],
     "open_app": [
         "open {app}", "launch {app}", "start {app}", "open the {app} app", "go to {app}", "show me {app}", "run {app}",
-        "i want to open {app}", "take me to {app}", "open up {app}", "bring up {app}", "launch the {app} app",
+        "i want to open {app}", "open up {app}", "bring up {app}", "launch the {app} app",
     ],
     "battery_status": [
         "how much battery do i have", "battery level", "what's my battery", "how much charge is left",
@@ -162,7 +162,7 @@ FIXED = {
         "send an email to james", "call mom", "text sarah i'm running late", "translate hello to french",
         "what's 15 times 12", "how many ounces in a cup", "what's the weather like", "will it rain tomorrow",
         "what's the news today", "who won the game last night", "how do i make pancakes", "take a photo",
-        "turn on wifi", "turn on bluetooth", "navigate home", "how tall is mount everest",
+        "turn on wifi", "turn on bluetooth", "how tall is mount everest",
         "what is the meaning of life", "write a poem about the sea", "good morning", "remind me to buy milk",
         "what year did world war two end", "how old is the universe", "spell necessary",
         "what's the square root of 144", "order a pizza", "book a taxi", "how many calories in an apple",
@@ -192,3 +192,8 @@ THINGS = ["photosynthesis", "a black hole", "inflation", "the blockchain", "the 
           "an electric motor", "artificial intelligence", "the greenhouse effect", "a vaccine", "the stock market",
           "dna", "an earthquake", "solar energy", "wifi", "a volcano", "democracy", "bitcoin", "a mortgage",
           "gravity", "cholesterol"]
+
+# Added with the search tools.
+T["search_music"] = ["search for {q} in my music app", "search music by {q}", "find songs by {q}", "look up {q} in metrolist", "search {q} in metrolist", "search for the song {q}", "find {q} in the music app", "show me songs by {q}", "search for music by {q}", "look for {q} in my music", "find the album {q}", "search metrolist for {q}"]
+T["search_maps"] = ["find {p} on the map", "search for {p} in google maps", "show me {p} on the map", "directions to {p}", "how do i get to {p}", "take me to {p}", "navigate to {p}", "look up {p} on maps", "search maps for {p}", "find {p} in maps", "show {p} in google maps", "route to {p}", "i need to get to {p}"]
+PLACES = ["the nearest pharmacy", "an italian restaurant", "a gas station", "the airport", "home", "work", "a supermarket nearby", "the train station", "coffee shops near me", "central park", "the eiffel tower", "a hospital", "an atm", "the city centre", "a parking lot", "the nearest bakery", "a hotel in madrid", "the beach", "a pizza place", "the library", "42 main street", "the bus station", "a vegan restaurant", "the cinema", "a hardware store"]

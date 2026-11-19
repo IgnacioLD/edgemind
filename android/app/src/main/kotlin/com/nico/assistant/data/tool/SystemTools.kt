@@ -1,6 +1,7 @@
 package com.nico.assistant.data.tool
 
 import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
@@ -106,6 +107,23 @@ class SystemTools @Inject constructor(
         return lang.text(R.string.tool_app_opening, match.loadLabel(pm).toString())
     }
 
+    // A place, an address or "pharmacy near me". The maps app decides between showing the place
+    // and offering directions.
+    fun searchMaps(query: String): String {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(query)))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Google Maps when present, so two installed map apps do not raise a chooser.
+        if (context.packageManager.queryIntentActivities(intent, 0).any { it.activityInfo.packageName == GOOGLE_MAPS }) {
+            intent.setPackage(GOOGLE_MAPS)
+        }
+        return try {
+            context.startActivity(intent)
+            lang.text(R.string.tool_search_showing, query)
+        } catch (e: ActivityNotFoundException) {
+            lang.text(R.string.tool_maps_no_app)
+        }
+    }
+
     fun batteryStatus(): String {
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -161,5 +179,6 @@ class SystemTools @Inject constructor(
 
     private companion object {
         val SENTENCE_END = Regex("(?<=[.!?])\\s+")
+        const val GOOGLE_MAPS = "com.google.android.apps.maps"
     }
 }

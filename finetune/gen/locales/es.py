@@ -104,7 +104,7 @@ T = {
     ],
     "open_app": [
         "abre {app}", "abrir {app}", "lanza {app}", "entra en {app}", "abre la aplicación {app}", "inicia {app}",
-        "quiero abrir {app}", "llévame a {app}", "ábreme {app}", "abre la app de {app}", "ve a {app}",
+        "quiero abrir {app}", "ábreme {app}", "abre la app de {app}", "ve a {app}",
         "arranca {app}",
     ],
     "battery_status": [
@@ -173,7 +173,7 @@ FIXED = {
         "manda un correo a javier", "llama a mamá", "escribe a lucía que llego tarde",
         "traduce hola al francés", "cuánto es 15 por 12", "cuántos gramos tiene una onza", "qué tiempo hace",
         "va a llover mañana", "qué noticias hay hoy", "quién ganó el partido de anoche", "cómo se hacen las tortitas",
-        "haz una foto", "enciende el wifi", "activa el bluetooth", "llévame a casa", "cuánto mide el everest",
+        "haz una foto", "enciende el wifi", "activa el bluetooth", "cuánto mide el everest",
         "cuál es el sentido de la vida", "escribe un poema sobre el mar", "buenos días",
         "recuérdame comprar leche", "en qué año terminó la segunda guerra mundial", "qué edad tiene el universo",
         "cómo se escribe exhausto", "cuál es la raíz cuadrada de 144", "pide una pizza", "pide un taxi",
@@ -207,3 +207,8 @@ THINGS = ["la fotosíntesis", "un agujero negro", "la inflación", "el blockchai
           "un motor eléctrico", "la inteligencia artificial", "el efecto invernadero", "una vacuna", "la bolsa",
           "el adn", "un terremoto", "la energía solar", "el wifi", "un volcán", "la democracia", "el bitcoin",
           "una hipoteca", "la gravedad", "el colesterol"]
+
+# Added with the search tools.
+T["search_music"] = ["busca {q} en metrolist", "busca canciones de {q}", "busca música de {q}", "búscame {q} en la app de música", "busca la canción {q}", "encuentra canciones de {q}", "enséñame canciones de {q}", "busca {q} en mi música", "busca el álbum {q}", "búscame música de {q}", "muéstrame canciones de {q}", "busca en metrolist {q}"]
+T["search_maps"] = ["busca {p} en el mapa", "busca {p} en google maps", "enséñame {p} en el mapa", "cómo llego hasta {p}", "llévame hasta {p}", "navega hasta {p}", "ruta hasta {p}", "busca en maps {p}", "encuentra {p} en el mapa", "muéstrame {p} en google maps", "indicaciones hasta {p}", "quiero ir hasta {p}", "llévame a {p}"]
+PLACES = ["la farmacia más cercana", "un restaurante italiano", "una gasolinera", "el aeropuerto", "casa", "el trabajo", "un supermercado cerca", "la estación de tren", "cafeterías cerca de mí", "el parque del retiro", "la sagrada familia", "un hospital", "un cajero", "el centro", "un aparcamiento", "la panadería más cercana", "un hotel en sevilla", "la playa", "una pizzería", "la biblioteca", "calle mayor 12", "la estación de autobuses", "un restaurante vegano", "el cine", "una ferretería"]

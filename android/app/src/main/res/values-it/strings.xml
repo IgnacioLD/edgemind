@@ -20,6 +20,8 @@
     <string name="perm_storage">Mi serve l\'accesso ai file per le tue note. Apri Nico per concederlo.</string>
     <string name="tool_music_playing">Riproduco %1$s.</string>
     <string name="tool_music_opened">Ho aperto %1$s per %2$s, ma non sono riuscita ad avviare la riproduzione.</string>
+    <string name="tool_search_showing">Ecco cosa ho trovato per %1$s.</string>
+    <string name="tool_maps_no_app">Nessuna app di mappe su questo telefono può farlo.</string>
     <string name="tool_music_no_app">Nessuna app musicale su questo telefono può riprodurlo.</string>
     <string name="tool_music_nothing">Non c\'è niente in riproduzione.</string>
     <string name="tool_music_paused">In pausa.</string>

@@ -1,6 +1,7 @@
 package com.nico.assistant.data.tool
 
 import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -63,6 +65,21 @@ class MusicTools @Inject constructor(
         }
         Timber.w("playMusic: $target never reached PLAYING")
         return lang.text(R.string.tool_music_opened, app, query)
+    }
+
+    // Shows results instead of playing: the user picks. Metrolist and YouTube Music both open this
+    // link; with neither installed it lands in the browser.
+    fun searchMusic(query: String): String {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(query)))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val handlers = context.packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
+        PREFERRED.firstOrNull { it in handlers }?.let(intent::setPackage)
+        return try {
+            context.startActivity(intent)
+            lang.text(R.string.tool_search_showing, query)
+        } catch (e: ActivityNotFoundException) {
+            lang.text(R.string.tool_music_no_app)
+        }
     }
 
     fun pauseMusic(): String {

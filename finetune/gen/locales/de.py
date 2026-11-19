@@ -104,7 +104,7 @@ T = {
     ],
     "open_app": [
         "öffne {app}", "{app} öffnen", "starte {app}", "geh zu {app}", "öffne die app {app}", "mach {app} auf",
-        "ich möchte {app} öffnen", "bring mich zu {app}", "öffne mir {app}", "öffne die {app} app",
+        "ich möchte {app} öffnen", "öffne mir {app}", "öffne die {app} app",
         "zeig mir {app}", "starte die app {app}",
     ],
     "battery_status": [
@@ -179,7 +179,7 @@ FIXED = {
         "übersetze hallo ins französische", "was ist 15 mal 12", "wie viel gramm hat eine unze",
         "wie ist das wetter", "regnet es morgen", "was gibt es heute neues", "wer hat gestern das spiel gewonnen",
         "wie macht man pfannkuchen", "mach ein foto", "schalte das wlan ein", "aktiviere bluetooth",
-        "bring mich nach hause", "wie hoch ist der mount everest", "was ist der sinn des lebens",
+        "wie hoch ist der mount everest", "was ist der sinn des lebens",
         "schreib ein gedicht über das meer", "guten morgen", "erinnere mich daran milch zu kaufen",
         "in welchem jahr endete der zweite weltkrieg", "wie alt ist das universum",
         "wie schreibt man rhythmus", "was ist die wurzel aus 144", "bestell eine pizza", "ruf ein taxi",
@@ -214,3 +214,8 @@ THINGS = ["die photosynthese", "ein schwarzes loch", "die inflation", "die block
           "die relativitätstheorie", "ein elektromotor", "künstliche intelligenz", "der treibhauseffekt",
           "ein impfstoff", "die börse", "die dna", "ein erdbeben", "solarenergie", "wlan", "ein vulkan",
           "die demokratie", "bitcoin", "eine hypothek", "die schwerkraft", "cholesterin"]
+
+# Added with the search tools.
+T["search_music"] = ["suche {q} in metrolist", "suche lieder von {q}", "suche musik von {q}", "such {q} in der musik-app", "suche das lied {q}", "finde lieder von {q}", "zeig mir lieder von {q}", "suche {q} in meiner musik", "suche das album {q}", "such mir musik von {q}", "zeig mir songs von {q}", "suche in metrolist nach {q}"]
+T["search_maps"] = ["suche {p} auf der karte", "suche {p} in google maps", "zeig mir {p} auf der karte", "wie komme ich zu {p}", "bring mich zu {p}", "navigiere zu {p}", "route zu {p}", "suche in maps nach {p}", "finde {p} auf der karte", "zeig {p} in google maps", "wegbeschreibung zu {p}", "ich möchte zu {p}", "führe mich zu {p}"]
+PLACES = ["apotheke in der nähe", "italienisches restaurant", "tankstelle", "flughafen", "zuhause", "arbeit", "supermarkt in der nähe", "hauptbahnhof", "cafés in meiner nähe", "englischer garten", "brandenburger tor", "krankenhaus", "geldautomat", "stadtmitte", "parkplatz", "nächste bäckerei", "hotel in hamburg", "strand", "pizzeria", "bibliothek", "hauptstraße 12", "busbahnhof", "veganes restaurant", "kino", "baumarkt"]

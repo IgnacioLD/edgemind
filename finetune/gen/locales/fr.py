@@ -108,7 +108,7 @@ T = {
     ],
     "open_app": [
         "ouvre {app}", "ouvrir {app}", "lance {app}", "va sur {app}", "ouvre l'application {app}",
-        "démarre {app}", "je veux ouvrir {app}", "emmène-moi sur {app}", "ouvre-moi {app}", "ouvre l'appli {app}",
+        "démarre {app}", "je veux ouvrir {app}", "ouvre-moi {app}", "ouvre l'appli {app}",
         "affiche {app}", "lance l'application {app}",
     ],
     "battery_status": [
@@ -182,7 +182,7 @@ FIXED = {
         "traduis bonjour en espagnol", "combien font 15 fois 12", "combien de grammes dans une once",
         "quel temps fait-il", "il va pleuvoir demain", "quelles sont les nouvelles aujourd'hui",
         "qui a gagné le match hier soir", "comment faire des crêpes", "prends une photo", "active le wifi",
-        "active le bluetooth", "ramène-moi à la maison", "quelle est la hauteur de l'everest",
+        "active le bluetooth", "quelle est la hauteur de l'everest",
         "quel est le sens de la vie", "écris un poème sur la mer", "bonjour", "rappelle-moi d'acheter du lait",
         "en quelle année s'est terminée la seconde guerre mondiale", "quel âge a l'univers",
         "comment s'écrit accueil", "quelle est la racine carrée de 144", "commande une pizza",
@@ -219,3 +219,8 @@ THINGS = ["la photosynthèse", "un trou noir", "l'inflation", "la blockchain", "
           "un moteur électrique", "l'intelligence artificielle", "l'effet de serre", "un vaccin", "la bourse",
           "l'adn", "un tremblement de terre", "l'énergie solaire", "le wifi", "un volcan", "la démocratie",
           "le bitcoin", "un prêt immobilier", "la gravité", "le cholestérol"]
+
+# Added with the search tools.
+T["search_music"] = ["cherche {q} dans metrolist", "cherche des chansons de {q}", "cherche de la musique de {q}", "recherche {q} dans l'appli de musique", "cherche la chanson {q}", "trouve des chansons de {q}", "montre-moi des chansons de {q}", "recherche {q} dans ma musique", "cherche l'album {q}", "trouve-moi de la musique de {q}", "affiche les titres de {q}", "recherche dans metrolist {q}"]
+T["search_maps"] = ["cherche {p} sur la carte", "cherche {p} dans google maps", "montre-moi {p} sur la carte", "comment aller vers {p}", "emmène-moi vers {p}", "navigue vers {p}", "itinéraire vers {p}", "recherche dans maps {p}", "trouve {p} sur la carte", "affiche {p} dans google maps", "le chemin vers {p}", "je veux aller vers {p}", "guide-moi vers {p}"]
+PLACES = ["la pharmacie la plus proche", "un restaurant italien", "une station-service", "l'aéroport", "la maison", "le travail", "un supermarché à proximité", "la gare", "des cafés près de moi", "le jardin du luxembourg", "la tour eiffel", "un hôpital", "un distributeur", "le centre-ville", "un parking", "la boulangerie la plus proche", "un hôtel à lyon", "la plage", "une pizzeria", "la bibliothèque", "12 rue de rivoli", "la gare routière", "un restaurant végétalien", "le cinéma", "une quincaillerie"]
