@@ -143,7 +143,7 @@ fun SettingsSheet(
             SettingsCard {
                 StatusRow(
                     icon = Icons.Outlined.Memory,
-                    title = "Model",
+                    title = "Models",
                     subtitle = modelStatusSubtitle(modelStatus, activeBackend),
                     pill = modelStatusPill(modelStatus),
                 )
@@ -151,7 +151,7 @@ fun SettingsSheet(
                 StatusRow(
                     icon = Icons.Filled.Refresh,
                     title = "Conversation",
-                    subtitle = if (messageCount == 0) "No messages yet" else "$messageCount messages • auto-resets every 20 turns",
+                    subtitle = if (messageCount == 0) "No messages yet" else "$messageCount messages",
                     pill = null,
                 )
             }
@@ -170,7 +170,7 @@ fun SettingsSheet(
                 ActionRow(
                     icon = Icons.Filled.People,
                     title = "Contacts",
-                    subtitle = "Look up phone numbers and emails",
+                    subtitle = "Look up phone numbers",
                     pill = if (contactsGranted) StatusPill.Granted else StatusPill.Required,
                     trailing = if (contactsGranted) TrailingIcon.OpenExternal else TrailingIcon.Chevron,
                     onClick = if (contactsGranted) ({ openAppDetails(context) }) else onRequestToolPermissions,
@@ -328,7 +328,7 @@ private fun SettingsCard(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(12.dp),
             ),
     ) {
         Column { content() }
@@ -481,7 +481,7 @@ private fun PillChip(pill: StatusPill) {
     }
     Box(
         modifier = Modifier
-            .background(color = bg, shape = RoundedCornerShape(percent = 50))
+            .background(color = bg, shape = RoundedCornerShape(6.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
@@ -497,14 +497,14 @@ private enum class StatusPill { Granted, Active, Required, Optional, Loading, Fa
 private enum class TrailingIcon { Chevron, OpenExternal }
 
 private fun modelStatusPill(status: ModelStatus): StatusPill = when (status) {
-    is ModelStatus.Ready -> StatusPill.Granted
+    is ModelStatus.Ready -> StatusPill.Active
     is ModelStatus.Downloading -> StatusPill.Loading
     is ModelStatus.Failed -> StatusPill.Failed
     ModelStatus.Missing -> StatusPill.Missing
 }
 
 private fun modelStatusSubtitle(status: ModelStatus, activeBackend: String): String = when (status) {
-    is ModelStatus.Ready -> "Gemma 4 E2B • running on ${activeBackend.uppercase()}"
+    is ModelStatus.Ready -> "Speech and routing models loaded • ${activeBackend.uppercase()}"
     is ModelStatus.Downloading -> {
         val mb = status.bytesDone / 1_000_000
         val totalMb = (status.bytesTotal / 1_000_000).coerceAtLeast(1)

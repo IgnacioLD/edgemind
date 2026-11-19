@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Used for the Activity windowBackground so the app doesn't flash light during launch. -->
-    <color name="edge_background">#0A0A0F</color>
-    <color name="edge_surface">#14141B</color>
-    <color name="edge_surface_variant">#1F1F28</color>
-    <color name="edge_on_surface">#F1F1F4</color>
-    <color name="edge_on_surface_variant">#A8A8B2</color>
-    <color name="edge_primary">#5EEAD4</color>
-    <color name="edge_on_primary">#003830</color>
+    <!-- Mirrors presentation/common/theme/Color.kt for the window background and the voice overlay. -->
+    <color name="edge_background">#0E0F11</color>
+    <color name="edge_surface">#15171A</color>
+    <color name="edge_surface_variant">#1E2125</color>
+    <color name="edge_on_surface">#ECEDEE</color>
+    <color name="edge_on_surface_variant">#9BA1A6</color>
+    <color name="edge_primary">#E6E8EB</color>
+    <color name="edge_on_primary">#0E0F11</color>
 </resources>

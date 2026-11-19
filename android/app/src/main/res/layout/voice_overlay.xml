@@ -16,8 +16,7 @@
         android:layout_height="wrap_content"
         android:text="Vela"
         android:textColor="@color/edge_on_surface"
-        android:textSize="22sp"
-        android:textStyle="bold"
+        android:textSize="18sp"
         android:letterSpacing="0.02"
         android:layout_marginBottom="6dp" />
 
@@ -26,9 +25,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text=""
-        android:textColor="@color/edge_primary"
+        android:textColor="@color/edge_on_surface_variant"
         android:textSize="13sp"
-        android:textStyle="bold"
         android:gravity="center"
         android:letterSpacing="0.05"
         android:layout_marginBottom="28dp" />
@@ -50,8 +48,8 @@
 
     <ImageButton
         android:id="@+id/voice_mic"
-        android:layout_width="92dp"
-        android:layout_height="92dp"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
         android:background="@drawable/voice_mic_bg"
         android:src="@android:drawable/ic_btn_speak_now"
         android:scaleType="centerInside"

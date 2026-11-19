@@ -78,7 +78,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -401,44 +400,26 @@ private fun WelcomeEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // Brand "halo" — soft gradient orb behind the wordmark.
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.0f),
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape,
-                    ),
-            )
-        }
-        Spacer(modifier = Modifier.height(20.dp))
         Text(
-            text = "Hi, I'm Vela",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+            text = "How can I help?",
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Private, on-device. Ask anything or hold the mic.",
+            text = "Type a request or hold the microphone. Everything runs on this device.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(28.dp))
+        Text(
+            text = "EXAMPLES",
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        )
         // Localized suggestion chips. Strings live in res/values/strings.xml (English) and
         // res/values-es/strings.xml (Spanish); each chip showcases a registered tool.
         val suggestions = listOf(
@@ -462,7 +443,7 @@ private fun SuggestionChip(text: String, onClick: () -> Unit) {
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(8.dp),
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -589,9 +570,9 @@ private fun MessageBubble(message: Message) {
         MaterialTheme.colorScheme.onSurface
     }
     val bubbleShape = if (isUser) {
-        RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)
+        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 2.dp)
     } else {
-        RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 18.dp)
+        RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 2.dp, bottomEnd = 12.dp)
     }
     val isVoice = message.voiceWaveform != null && message.voiceDurationMs != null
     Row(
@@ -721,7 +702,7 @@ private fun MessageInputField(
             },
             enabled = enabled,
             maxLines = 4,
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -803,7 +784,7 @@ private fun BreathingMicButton(
     )
     val haloAlpha by transition.animateFloat(
         initialValue = 0.0f,
-        targetValue = if (isRecording) 0.55f else 0.25f,
+        targetValue = if (isRecording) 0.55f else 0f, // pulses only while recording
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = if (isRecording) 700 else 1800, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
@@ -870,7 +851,7 @@ private fun RecordingIndicator() {
 
 @Composable
 private fun LoadingIndicator() {
-    val bubbleShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 18.dp)
+    val bubbleShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 2.dp, bottomEnd = 12.dp)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start,

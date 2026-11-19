@@ -2,35 +2,35 @@ package com.vela.assistant.presentation.common.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Vela palette: deep cool-black surfaces with a teal-mint accent. Designed for the
-// "private, on-device AI" voice — clinical and calm, not the default M3 purple.
-val EdgeBackground = Color(0xFF0A0A0F)
-val EdgeSurface = Color(0xFF14141B)
-val EdgeSurfaceContainer = Color(0xFF1A1A22)
-val EdgeSurfaceContainerHigh = Color(0xFF22222C)
-val EdgeSurfaceVariant = Color(0xFF1F1F28)
-val EdgeOnSurface = Color(0xFFF1F1F4)
-val EdgeOnSurfaceVariant = Color(0xFFA8A8B2)
-val EdgeOutline = Color(0xFF383842)
-val EdgeOutlineSubtle = Color(0xFF26262E)
+// Vela palette: neutral graphite surfaces, off-white as the one emphasis colour, and colour kept
+// for status only. Reads as a tool, not a toy: no glow, no brand hue competing with content.
+val EdgeBackground = Color(0xFF0E0F11)
+val EdgeSurface = Color(0xFF15171A)
+val EdgeSurfaceContainer = Color(0xFF1A1D21)
+val EdgeSurfaceContainerHigh = Color(0xFF22262B)
+val EdgeSurfaceVariant = Color(0xFF1E2125)
+val EdgeOnSurface = Color(0xFFECEDEE)
+val EdgeOnSurfaceVariant = Color(0xFF9BA1A6)
+val EdgeOutline = Color(0xFF30353B)
+val EdgeOutlineSubtle = Color(0xFF23272C)
 
-val EdgePrimary = Color(0xFF5EEAD4)        // Teal-mint accent
-val EdgeOnPrimary = Color(0xFF003830)
-val EdgePrimaryContainer = Color(0xFF1F4A45)
-val EdgeOnPrimaryContainer = Color(0xFFA5F3E0)
+val EdgePrimary = Color(0xFFE6E8EB)        // Off-white: buttons and the user's own messages
+val EdgeOnPrimary = Color(0xFF0E0F11)
+val EdgePrimaryContainer = Color(0xFF2A2F35)
+val EdgeOnPrimaryContainer = Color(0xFFECEDEE)
 
-val EdgeSecondary = Color(0xFFA78BFA)      // Violet accent for secondary highlights
-val EdgeOnSecondary = Color(0xFF1F0F4D)
-val EdgeSecondaryContainer = Color(0xFF3A2A6B)
-val EdgeOnSecondaryContainer = Color(0xFFCFC0FF)
+val EdgeSecondary = Color(0xFF9BA1A6)      // Quiet labels and badges
+val EdgeOnSecondary = Color(0xFF0E0F11)
+val EdgeSecondaryContainer = Color(0xFF22262B)
+val EdgeOnSecondaryContainer = Color(0xFFECEDEE)
 
-val EdgeError = Color(0xFFFFB4AB)
-val EdgeOnError = Color(0xFF690005)
-val EdgeErrorContainer = Color(0xFF93000A)
-val EdgeOnErrorContainer = Color(0xFFFFDAD6)
+val EdgeError = Color(0xFFF2B8B5)
+val EdgeOnError = Color(0xFF601410)
+val EdgeErrorContainer = Color(0xFF8C1D18)
+val EdgeOnErrorContainer = Color(0xFFF9DEDC)
 
 // Status indicators. Used for the app bar status dot and similar.
-val StatusReady = EdgePrimary
-val StatusPreparing = Color(0xFFFCD34D)
-val StatusError = Color(0xFFF87171)
+val StatusReady = Color(0xFF5BB98C)
+val StatusPreparing = Color(0xFFD9A441)
+val StatusError = Color(0xFFE5645A)
 val StatusMuted = Color(0xFF6B7280)
