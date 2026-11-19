@@ -15,6 +15,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
@@ -59,6 +60,10 @@ class WakeWordService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    // Without it the CPU sleeps a few seconds after the screen turns off and listening stops.
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vela:wakeword")
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -78,12 +83,14 @@ class WakeWordService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (!wakeLock.isHeld) wakeLock.acquire()
         if (job == null) job = scope.launch { runCatching { listen() }.onFailure { Timber.e(it, "Wake word listener died") } }
         return START_STICKY
     }
 
     override fun onDestroy() {
         scope.cancel()
+        if (wakeLock.isHeld) wakeLock.release()
         super.onDestroy()
     }
 

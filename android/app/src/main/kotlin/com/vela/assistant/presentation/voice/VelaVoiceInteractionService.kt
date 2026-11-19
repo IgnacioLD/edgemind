@@ -1,15 +1,21 @@
 package com.vela.assistant.presentation.voice
 
 import android.service.voice.VoiceInteractionService
+import com.vela.assistant.data.local.ToolPreferences
+import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
+import javax.inject.Inject
 
-// Empty system-binding service. Android binds this when the user picks Vela as the device's
-// default Assistant via RoleManager.ROLE_ASSISTANT. Real work happens in the SessionService —
-// this class exists because the framework requires a VoiceInteractionService implementation to
-// declare the metadata XML that points to the SessionService.
+// Android binds this while Vela is the device's default assistant and keeps it alive, including
+// after a reboot. The overlay lives in the SessionService; this class restarts the wake-word
+// listener, so hands-free works without opening the app first.
+@AndroidEntryPoint
 class VelaVoiceInteractionService : VoiceInteractionService() {
+    @Inject lateinit var toolPreferences: ToolPreferences
+
     override fun onReady() {
         super.onReady()
-        Timber.i("VelaVoiceInteractionService onReady — assistant role granted")
+        Timber.i("Assistant role active")
+        WakeWordService.sync(this, toolPreferences)
     }
 }
