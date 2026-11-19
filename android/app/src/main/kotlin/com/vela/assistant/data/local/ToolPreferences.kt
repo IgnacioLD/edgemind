@@ -39,7 +39,17 @@ class ToolPreferences @Inject constructor(
         _webAnswersEnabled.value = enabled
     }
 
+    // Off by default: it keeps the microphone open and the speech model loaded all day.
+    private val _wakeWordEnabled = MutableStateFlow(prefs.getBoolean(KEY_WAKE, false))
+    val wakeWordEnabled: StateFlow<Boolean> = _wakeWordEnabled.asStateFlow()
+
+    fun setWakeWordEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WAKE, enabled).apply()
+        _wakeWordEnabled.value = enabled
+    }
+
     private companion object {
+        const val KEY_WAKE = "wake_word_enabled"
         const val PREFS_NAME = "vela_tools"
         const val KEY_OBSIDIAN = "obsidian_enabled"
         const val KEY_WEB = "web_answers_enabled"

@@ -47,6 +47,7 @@ class ChatViewModel @Inject constructor(
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
     val obsidianToolsEnabled: StateFlow<Boolean> = toolPreferences.obsidianEnabled
+    val wakeWordEnabled: StateFlow<Boolean> = toolPreferences.wakeWordEnabled
 
     // One-shot UI notices (shown via Snackbar). Distinct from `error` in uiState because notices
     // are transient and shouldn't persist as a banner — they fire, surface, dismiss themselves.
@@ -321,6 +322,9 @@ class ChatViewModel @Inject constructor(
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
+
+    // MainActivity watches the preference and starts or stops the listener.
+    fun setWakeWordEnabled(enabled: Boolean) = toolPreferences.setWakeWordEnabled(enabled)
 
     // Takes effect on the next request: the router declares its tools per utterance.
     fun setObsidianToolsEnabled(enabled: Boolean) {

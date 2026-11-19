@@ -68,4 +68,6 @@
     <string name="voice_nothing_heard">Je n\'ai rien entendu.</string>
     <string name="voice_mic_missing">J\'ai besoin de l\'autorisation du micro. Ouvre Vela pour l\'accorder.</string>
     <string name="voice_models_missing">Les modèles vocaux ne sont pas encore téléchargés. Ouvre Vela pour terminer la configuration.</string>
+    <string name="wake_channel">Mot d\'activation</string>
+    <string name="wake_listening">À l\'écoute de Nico</string>
 </resources>

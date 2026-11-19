@@ -87,6 +87,8 @@ fun SettingsSheet(
     messageCount: Int,
     obsidianToolsEnabled: Boolean,
     onObsidianToolsChange: (Boolean) -> Unit,
+    wakeWordEnabled: Boolean,
+    onWakeWordChange: (Boolean) -> Unit,
     onRequestToolPermissions: () -> Unit,
     onResetConversation: () -> Unit,
     onReplayOnboarding: () -> Unit,
@@ -207,6 +209,14 @@ fun SettingsSheet(
                     subtitle = "Let the assistant read and write notes. Off by default: extra tools make the model pick the wrong one.",
                     checked = obsidianToolsEnabled,
                     onCheckedChange = onObsidianToolsChange,
+                )
+                Divider()
+                ToggleRow(
+                    icon = Icons.Filled.Mic,
+                    title = "Wake word",
+                    subtitle = "Say Nico and your request, hands-free. Keeps the microphone on and uses more battery.",
+                    checked = wakeWordEnabled,
+                    onCheckedChange = onWakeWordChange,
                 )
             }
 

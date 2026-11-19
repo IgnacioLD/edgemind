@@ -104,6 +104,7 @@ fun ChatScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val obsidianToolsEnabled by viewModel.obsidianToolsEnabled.collectAsState()
+    val wakeWordEnabled by viewModel.wakeWordEnabled.collectAsState()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -171,6 +172,8 @@ fun ChatScreen(
                 messageCount = uiState.messages.size,
                 obsidianToolsEnabled = obsidianToolsEnabled,
                 onObsidianToolsChange = viewModel::setObsidianToolsEnabled,
+                wakeWordEnabled = wakeWordEnabled,
+                onWakeWordChange = viewModel::setWakeWordEnabled,
                 onRequestToolPermissions = {
                     toolPermissionLauncher.launch(
                         arrayOf(

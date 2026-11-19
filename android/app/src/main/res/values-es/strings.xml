@@ -75,4 +75,6 @@
     <string name="voice_nothing_heard">No he oído nada.</string>
     <string name="voice_mic_missing">Necesito permiso para usar el micrófono. Abre Vela para concederlo.</string>
     <string name="voice_models_missing">Los modelos de voz aún no están descargados. Abre Vela para terminar la configuración.</string>
+    <string name="wake_channel">Palabra de activación</string>
+    <string name="wake_listening">Escuchando a Nico</string>
 </resources>

@@ -77,4 +77,6 @@
     <string name="voice_nothing_heard">I didn\'t hear anything.</string>
     <string name="voice_mic_missing">I need microphone permission. Open Vela to grant it.</string>
     <string name="voice_models_missing">The voice models are not downloaded yet. Open Vela to finish setup.</string>
+    <string name="wake_channel">Wake word</string>
+    <string name="wake_listening">Listening for Nico</string>
 </resources>

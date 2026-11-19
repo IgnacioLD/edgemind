@@ -11,7 +11,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.vela.assistant.data.local.OnboardingPreferences
+import com.vela.assistant.data.local.ToolPreferences
+import com.vela.assistant.presentation.voice.WakeWordService
+import kotlinx.coroutines.launch
 import com.vela.assistant.presentation.chat.ChatScreen
 import com.vela.assistant.presentation.common.theme.VelaTheme
 import com.vela.assistant.presentation.onboarding.OnboardingScreen
@@ -27,10 +33,18 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var onboardingPrefs: OnboardingPreferences
+    @Inject lateinit var toolPreferences: ToolPreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Started from here because Android 14 only lets a visible app start a microphone service.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                toolPreferences.wakeWordEnabled.collect { WakeWordService.sync(this@MainActivity, toolPreferences) }
+            }
+        }
 
         setContent {
             VelaTheme {

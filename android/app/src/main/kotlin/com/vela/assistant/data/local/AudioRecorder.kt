@@ -26,7 +26,9 @@ class AudioRecorder @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     @Volatile private var record: AudioRecord? = null
-    @Volatile private var recording = false
+    // Read by WakeWordService, which stands down while a push-to-talk or overlay take is running.
+    @Volatile var recording = false
+        private set
 
     fun hasMicPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==

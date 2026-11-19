@@ -68,4 +68,6 @@
     <string name="voice_nothing_heard">Ich habe nichts gehört.</string>
     <string name="voice_mic_missing">Ich brauche die Mikrofonberechtigung. Öffne Vela, um sie zu erteilen.</string>
     <string name="voice_models_missing">Die Sprachmodelle sind noch nicht heruntergeladen. Öffne Vela, um die Einrichtung abzuschließen.</string>
+    <string name="wake_channel">Aktivierungswort</string>
+    <string name="wake_listening">Höre auf Nico</string>
 </resources>
