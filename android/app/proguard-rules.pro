@@ -51,3 +51,8 @@
 -keep class kotlin.Metadata { *; }
 -keep class kotlin.reflect.** { *; }
 -dontwarn kotlin.reflect.jvm.internal.**
+
+# sherpa-onnx: the native side reads config fields and calls methods by name over JNI, including
+# invoke() on the Piper audio callback object in PiperVoice.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+-keepclassmembers class com.vela.assistant.data.local.PiperVoice** { *** invoke(...); }
