@@ -30,7 +30,8 @@ internal class SpeechSegmenter(
 ) {
     private val preRoll = ArrayDeque<ByteArray>()
     private val out = ByteArrayOutputStream()
-    private var active = false
+    var active = false
+        private set
     private var speechMs = 0
     private var silenceMs = 0
     private var totalMs = 0

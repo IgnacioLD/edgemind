@@ -115,6 +115,7 @@ class WakeWordService : Service() {
         val floats = FloatArray(WINDOW)
         // After the bare name, the next utterance is the request until this uptime passes.
         var requestUntil = 0L
+        var floor = Float.MAX_VALUE
         try {
             rec.startRecording()
             Timber.i("Wake word listening")
@@ -130,10 +131,25 @@ class WakeWordService : Service() {
                     segmenter.reset()
                     continue
                 }
-                for (i in 0 until WINDOW) floats[i] = ((bytes[2 * i + 1].toInt() shl 8) or (bytes[2 * i].toInt() and 0xFF)) / 32768f
-                val utterance = segmenter.feed(bytes, vad.compute(floats) >= SPEECH_PROBABILITY) ?: continue
+                var energy = 0f
+                for (i in 0 until WINDOW) {
+                    floats[i] = ((bytes[2 * i + 1].toInt() shl 8) or (bytes[2 * i].toInt() and 0xFF)) / 32768f
+                    energy += floats[i] * floats[i]
+                }
+                // Battery: a quiet room is most of the day, and it is settled here without running
+                // the VAD network 31 times a second.
+                // The floor follows the room: it drops to any quieter window at once and creeps up
+                // about 10% a second, so steady noise (traffic, a fan) becomes the new silence.
+                // A window of digital zeros (the microphone starting up) must not pin the floor at zero.
+                floor = if (energy < floor) maxOf(energy, QUIET_ENERGY / 100) else floor * 1.003f
+                val quiet = !segmenter.active && energy < maxOf(floor * ABOVE_FLOOR, QUIET_ENERGY)
+                val utterance = segmenter.feed(bytes, !quiet && vad.compute(floats) >= SPEECH_PROBABILITY) ?: continue
+                val awaiting = SystemClock.uptimeMillis() < requestUntil
+                // Battery: the name is in the first words, so long talk that is not for us (TV,
+                // conversation) costs a short transcription instead of a full one.
+                if (!awaiting && utterance.size > PREFIX_BYTES && wakeCommand(speech.transcribe(utterance.copyOf(PREFIX_BYTES))) == null) continue
                 val heard = speech.transcribe(utterance)
-                val request = if (SystemClock.uptimeMillis() < requestUntil && heard.isNotBlank()) heard else wakeCommand(heard) ?: continue
+                val request = if (awaiting && heard.isNotBlank()) heard else wakeCommand(heard) ?: continue
                 tts.playConfirmChime()
                 // As the default assistant, hand over to the overlay: it shows the reply and runs
                 // at full speed. Otherwise answer from here, without a screen.
@@ -196,6 +212,11 @@ class WakeWordService : Service() {
         private const val WINDOW = 512 // samples; the size Silero is trained on at 16 kHz
         private const val SPEECH_PROBABILITY = 0.5f
         private const val REQUEST_WINDOW_MS = 8_000L
+        // Below about -50 dBFS is silence whatever the floor says.
+        private const val QUIET_ENERGY = WINDOW * 0.003f * 0.003f
+        // A window must carry four times the floor's energy (6 dB) to be worth asking the VAD.
+        private const val ABOVE_FLOOR = 4f
+        private const val PREFIX_BYTES = 3 * SAMPLE_RATE * 2 // three seconds of 16-bit audio
 
         // Set by the overlay while it is on screen.
         @Volatile var overlayOpen = false
