@@ -24,7 +24,8 @@ class SpeechToText @Inject constructor(
     private val lock = Mutex()
     private var recognizer: OfflineRecognizer? = null
 
-    fun isAvailable(): Boolean = File(files.speechDir, TOKENS).exists()
+    fun isAvailable(): Boolean =
+        listOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", TOKENS).all { File(files.speechDir, it).exists() }
 
     suspend fun preload() = withContext(Dispatchers.Default) { lock.withLock { load() } }
 

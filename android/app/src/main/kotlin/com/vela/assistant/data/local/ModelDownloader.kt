@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package com.vela.assistant.data.local
 
 import kotlinx.coroutines.Dispatchers
@@ -9,97 +10,90 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// Streams the .litertlm into the destination file with HTTP Range resume.
-// HTTP 416 (Range Not Satisfiable) is treated as Complete: it means the file on disk is already
-// at or past the server's content length — i.e. the previous download finished but we never wrote
-// the completion sentinel.
+// Downloads one artifact with resume, and only gives it its real name once the size and SHA-256
+// match. Bytes arrive in `<name>.part`; an interrupted download continues from there, and a file
+// that fails verification is deleted so the next attempt starts clean.
 @Singleton
 class ModelDownloader @Inject constructor() {
-
     sealed class DownloadProgress {
-        data class Progress(val bytesDone: Long, val bytesTotal: Long) : DownloadProgress()
+        data class Progress(val bytesDone: Long) : DownloadProgress()
         data object Complete : DownloadProgress()
         data class Failed(val message: String) : DownloadProgress()
     }
 
-    fun download(url: String, destination: File): Flow<DownloadProgress> = flow {
+    fun download(artifact: Artifact, destination: File): Flow<DownloadProgress> = flow {
         destination.parentFile?.mkdirs()
-        val resumeFrom = if (destination.exists()) destination.length() else 0L
+        val part = File(destination.path + ".part")
+        if (part.length() > artifact.bytes) part.delete()
+        try {
+            if (part.length() < artifact.bytes) fetch(artifact, part) { emit(DownloadProgress.Progress(it)) }
+            if (part.length() != artifact.bytes || sha256(part) != artifact.sha256) {
+                part.delete()
+                emit(DownloadProgress.Failed("${destination.name} arrived damaged. Try again."))
+            } else if (part.renameTo(destination)) {
+                emit(DownloadProgress.Complete)
+            } else {
+                emit(DownloadProgress.Failed("Could not save ${destination.name}."))
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Download of ${artifact.path} failed")
+            emit(DownloadProgress.Failed(e.message ?: e.javaClass.simpleName))
+        }
+    }.flowOn(Dispatchers.IO)
 
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+    private suspend fun fetch(artifact: Artifact, part: File, onProgress: suspend (Long) -> Unit) {
+        val resumeFrom = part.length()
+        val connection = (URL(artifact.url).openConnection() as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             instanceFollowRedirects = true
             if (resumeFrom > 0) setRequestProperty("Range", "bytes=$resumeFrom-")
         }
-
         try {
-            val responseCode = connection.responseCode
-            Timber.i("Model download responded $responseCode (resumeFrom=$resumeFrom)")
-
-            when (responseCode) {
-                HttpURLConnection.HTTP_PARTIAL -> {
-                    streamBody(connection, destination, resumeFrom = resumeFrom, isResume = true)
-                }
-                HttpURLConnection.HTTP_OK -> {
-                    streamBody(connection, destination, resumeFrom = 0L, isResume = false)
-                }
-                416 /* HTTP_RANGE_NOT_SATISFIABLE */ -> {
-                    // File on disk is already complete; the prior run just didn't get to write the
-                    // sentinel before being killed. Accept and finalize.
-                    Timber.i("Server returned 416 — treating as already-complete download")
-                    emit(DownloadProgress.Complete)
-                    return@flow
-                }
-                else -> {
-                    emit(DownloadProgress.Failed("Server returned HTTP $responseCode"))
-                    return@flow
+            val code = connection.responseCode
+            Timber.i("${artifact.path}: HTTP $code (resuming from $resumeFrom)")
+            // 200 on a ranged request means the server ignored the range: start over.
+            val append = code == HttpURLConnection.HTTP_PARTIAL
+            check(append || code == HttpURLConnection.HTTP_OK) { "Server returned HTTP $code" }
+            connection.inputStream.use { input ->
+                RandomAccessFile(part, "rw").use { file ->
+                    if (append) file.seek(resumeFrom) else file.setLength(0)
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    var done = if (append) resumeFrom else 0L
+                    var lastEmittedAt = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        file.write(buffer, 0, read)
+                        done += read
+                        val now = System.currentTimeMillis()
+                        if (now - lastEmittedAt >= EMIT_INTERVAL_MS) {
+                            onProgress(done)
+                            lastEmittedAt = now
+                        }
+                    }
                 }
             }
-            emit(DownloadProgress.Complete)
-        } catch (e: Exception) {
-            Timber.e(e, "Download failed")
-            emit(DownloadProgress.Failed(e.message ?: e.javaClass.simpleName))
         } finally {
             connection.disconnect()
         }
-    }.flowOn(Dispatchers.IO)
+    }
 
-    private suspend fun kotlinx.coroutines.flow.FlowCollector<DownloadProgress>.streamBody(
-        connection: HttpURLConnection,
-        destination: File,
-        resumeFrom: Long,
-        isResume: Boolean,
-    ) {
-        val remainingBytes = connection.contentLengthLong
-        val total = if (isResume) resumeFrom + remainingBytes else remainingBytes
-
-        connection.inputStream.use { input ->
-            RandomAccessFile(destination, "rw").use { raf ->
-                if (isResume) raf.seek(resumeFrom) else raf.setLength(0)
-
-                val buffer = ByteArray(BUFFER_SIZE)
-                var bytesDone = if (isResume) resumeFrom else 0L
-                var lastEmittedAt = 0L
-
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read == -1) break
-                    raf.write(buffer, 0, read)
-                    bytesDone += read
-
-                    val now = System.currentTimeMillis()
-                    if (now - lastEmittedAt >= EMIT_INTERVAL_MS) {
-                        emit(DownloadProgress.Progress(bytesDone, total))
-                        lastEmittedAt = now
-                    }
-                }
-                emit(DownloadProgress.Progress(bytesDone, total))
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                digest.update(buffer, 0, read)
             }
         }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private companion object {

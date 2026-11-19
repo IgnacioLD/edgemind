@@ -86,8 +86,9 @@ class PiperVoice @Inject constructor(
         runCatching { track?.pause() }
     }
 
-    private fun model(tag: String): File? =
-        files.voiceDir(tag).listFiles { f -> f.extension == "onnx" }?.firstOrNull()
+    private fun model(tag: String): File? = files.voiceDir(tag).let { dir ->
+        dir.listFiles { f -> f.extension == "onnx" }?.firstOrNull()?.takeIf { File(dir, "tokens.txt").exists() }
+    }
 
     private fun load(tag: String): OfflineTts? {
         loaded?.let { (current, tts) -> if (current == tag) return tts else tts.release() }
@@ -100,7 +101,7 @@ class PiperVoice @Inject constructor(
                     vits = OfflineTtsVitsModelConfig(
                         model = onnx.absolutePath,
                         tokens = File(dir, "tokens.txt").absolutePath,
-                        dataDir = File(dir, "espeak-ng-data").absolutePath,
+                        dataDir = files.espeakDataDir().absolutePath,
                     ),
                     numThreads = 4,
                 ),
