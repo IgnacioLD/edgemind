@@ -92,13 +92,14 @@ def main():
             name, got = predict(engine, row)
             total += 1
             n["tool"] += name == want["name"]
-            n["call"] += name == want["name"] and got == want["arguments"]
+            # tool_only: a human-written request whose arguments are not labelled.
+            n["call"] += name == want["name"] and (row.get("tool_only") or got == want["arguments"])
             if want["name"] == "answer_web":
                 n["negatives"] += 1
                 n["false_action"] += name not in ("answer_web", "<no call>")
             if name != want["name"]:
                 confusions[f"{want['name']} -> {name}"] += 1
-            elif got != want["arguments"] and len(wrong_args) < 5:
+            elif not row.get("tool_only") and got != want["arguments"] and len(wrong_args) < 5:
                 wrong_args.append(f"{row['messages'][1]['content']!r}: want {want['arguments']} got {got}")
         score = {
             "tool": 100 * n["tool"] / len(rows),
