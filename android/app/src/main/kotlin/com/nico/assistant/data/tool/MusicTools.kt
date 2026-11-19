@@ -36,9 +36,10 @@ class MusicTools @Inject constructor(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val handlers = pm.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
         // Pin one app. With two music apps and no default the system would show a chooser the user
-        // has to tap, which defeats a voice command. Poweramp first: it honours play-from-search
-        // from any caller, which Spotify does not.
-        val target = handlers.firstOrNull { it == POWERAMP } ?: handlers.firstOrNull()
+        // has to tap, which defeats a voice command. Known players first: both honour
+        // play-from-search from any caller (Spotify does not), and without the list the first
+        // handler is often a video app (Play Movies, VLC, YouTube).
+        val target = PREFERRED.firstOrNull { it in handlers } ?: handlers.firstOrNull()
             ?: return lang.text(R.string.tool_music_no_app)
         context.startActivity(intent.setPackage(target))
         val app = pm.getApplicationLabel(pm.getApplicationInfo(target, 0)).toString()
@@ -114,7 +115,7 @@ class MusicTools @Inject constructor(
     }
 
     private companion object {
-        const val POWERAMP = "com.maxmpz.audioplayer"
+        val PREFERRED = listOf("com.metrolist.music", "com.maxmpz.audioplayer") // Metrolist, Poweramp
         const val ANY_FOCUS = "vnd.android.cursor.item/*"
         const val PLAY_TIMEOUT_MS = 6_000L
         const val POLL_MS = 500L
