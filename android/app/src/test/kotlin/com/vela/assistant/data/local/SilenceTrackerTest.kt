@@ -12,17 +12,16 @@ class SilenceTrackerTest {
         val tracker = SilenceTracker(
             silenceTimeoutMs = 1_500L,
             minSpeechMs = 700L,
-            rmsThreshold = 500,
             noSpeechTimeoutMs = 0L,
         )
 
         // 1 s of speech, then 1.4 s of silence: speech requirement met, trailing silence not yet.
-        repeat(10) { assertThat(tracker.onChunk(chunkMs, rms = 2_000)).isFalse() }
-        repeat(14) { assertThat(tracker.onChunk(chunkMs, rms = 10)).isFalse() }
+        repeat(10) { assertThat(tracker.onChunk(chunkMs, speech = true)).isFalse() }
+        repeat(14) { assertThat(tracker.onChunk(chunkMs, speech = false)).isFalse() }
         assertThat(tracker.speechMs).isEqualTo(1_000L)
 
         // 1.5 s of silence is the stop threshold.
-        assertThat(tracker.onChunk(chunkMs, rms = 10)).isTrue()
+        assertThat(tracker.onChunk(chunkMs, speech = false)).isTrue()
     }
 
     @Test
@@ -30,12 +29,11 @@ class SilenceTrackerTest {
         val tracker = SilenceTracker(
             silenceTimeoutMs = 1_000L,
             minSpeechMs = 700L,
-            rmsThreshold = 500,
             noSpeechTimeoutMs = 0L,
         )
 
-        repeat(5) { assertThat(tracker.onChunk(chunkMs, rms = 2_000)).isFalse() }
-        repeat(30) { assertThat(tracker.onChunk(chunkMs, rms = 10)).isFalse() }
+        repeat(5) { assertThat(tracker.onChunk(chunkMs, speech = true)).isFalse() }
+        repeat(30) { assertThat(tracker.onChunk(chunkMs, speech = false)).isFalse() }
     }
 
     @Test
@@ -43,12 +41,11 @@ class SilenceTrackerTest {
         val tracker = SilenceTracker(
             silenceTimeoutMs = 1_500L,
             minSpeechMs = 700L,
-            rmsThreshold = 500,
             noSpeechTimeoutMs = 3_000L,
         )
 
-        repeat(29) { assertThat(tracker.onChunk(chunkMs, rms = 10)).isFalse() }
-        assertThat(tracker.onChunk(chunkMs, rms = 10)).isTrue()
+        repeat(29) { assertThat(tracker.onChunk(chunkMs, speech = false)).isFalse() }
+        assertThat(tracker.onChunk(chunkMs, speech = false)).isTrue()
         assertThat(tracker.speechMs).isEqualTo(0L)
     }
 
@@ -57,23 +54,21 @@ class SilenceTrackerTest {
         val tracker = SilenceTracker(
             silenceTimeoutMs = 0L,
             minSpeechMs = 700L,
-            rmsThreshold = 500,
             noSpeechTimeoutMs = 0L,
         )
 
-        repeat(300) { assertThat(tracker.onChunk(chunkMs, rms = 0)).isFalse() }
+        repeat(300) { assertThat(tracker.onChunk(chunkMs, speech = false)).isFalse() }
     }
 
     @Test
-    fun `rms at the threshold counts as speech`() {
+    fun `speech chunks add up to speechMs`() {
         val tracker = SilenceTracker(
             silenceTimeoutMs = 1_500L,
             minSpeechMs = 700L,
-            rmsThreshold = 500,
             noSpeechTimeoutMs = 0L,
         )
 
-        repeat(10) { assertThat(tracker.onChunk(chunkMs, rms = 500)).isFalse() }
+        repeat(10) { assertThat(tracker.onChunk(chunkMs, speech = true)).isFalse() }
         assertThat(tracker.speechMs).isEqualTo(1_000L)
     }
 }

@@ -179,7 +179,6 @@ class VelaVoiceInteractionSession(
                 stopSignal = { stopRequested },
                 silenceTimeoutMs = SILENCE_TIMEOUT_MS,
                 minSpeechMs = MIN_SPEECH_MS,
-                silenceRmsThreshold = SILENCE_RMS_THRESHOLD,
                 noSpeechTimeoutMs = noSpeechTimeoutMs,
             )
         } finally {
@@ -258,6 +257,5 @@ class VelaVoiceInteractionSession(
         const val MAX_TURNS = 4
         const val SILENCE_TIMEOUT_MS = 1_500L  // ms of trailing silence before auto-stop
         const val MIN_SPEECH_MS = 700L         // require at least this much speech first
-        const val SILENCE_RMS_THRESHOLD = 500  // sub-threshold = silence (16-bit signed)
     }
 }
