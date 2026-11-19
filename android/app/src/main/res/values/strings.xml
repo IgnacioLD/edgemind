@@ -71,4 +71,10 @@
     </plurals>
     <string name="stt_missing">Speech recognition is not downloaded yet.</string>
     <string name="stt_nothing">Sorry, I didn\'t catch that.</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_thinking">Thinking…</string>
+    <string name="voice_speaking">Speaking…</string>
+    <string name="voice_nothing_heard">I didn\'t hear anything.</string>
+    <string name="voice_mic_missing">I need microphone permission. Open Vela to grant it.</string>
+    <string name="voice_models_missing">The voice models are not downloaded yet. Open Vela to finish setup.</string>
 </resources>

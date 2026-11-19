@@ -62,4 +62,10 @@
     </plurals>
     <string name="stt_missing">Die Spracherkennung ist noch nicht heruntergeladen.</string>
     <string name="stt_nothing">Entschuldigung, das habe ich nicht verstanden.</string>
+    <string name="voice_listening">Ich höre zu…</string>
+    <string name="voice_thinking">Ich überlege…</string>
+    <string name="voice_speaking">Ich antworte…</string>
+    <string name="voice_nothing_heard">Ich habe nichts gehört.</string>
+    <string name="voice_mic_missing">Ich brauche die Mikrofonberechtigung. Öffne Vela, um sie zu erteilen.</string>
+    <string name="voice_models_missing">Die Sprachmodelle sind noch nicht heruntergeladen. Öffne Vela, um die Einrichtung abzuschließen.</string>
 </resources>

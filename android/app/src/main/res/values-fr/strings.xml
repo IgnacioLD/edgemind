@@ -62,4 +62,10 @@
     </plurals>
     <string name="stt_missing">La reconnaissance vocale n\'est pas encore téléchargée.</string>
     <string name="stt_nothing">Désolé, je n\'ai pas compris.</string>
+    <string name="voice_listening">J\'écoute…</string>
+    <string name="voice_thinking">Je réfléchis…</string>
+    <string name="voice_speaking">Je réponds…</string>
+    <string name="voice_nothing_heard">Je n\'ai rien entendu.</string>
+    <string name="voice_mic_missing">J\'ai besoin de l\'autorisation du micro. Ouvre Vela pour l\'accorder.</string>
+    <string name="voice_models_missing">Les modèles vocaux ne sont pas encore téléchargés. Ouvre Vela pour terminer la configuration.</string>
 </resources>

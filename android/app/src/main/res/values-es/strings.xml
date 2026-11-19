@@ -69,4 +69,10 @@
     </plurals>
     <string name="stt_missing">El reconocimiento de voz aún no está descargado.</string>
     <string name="stt_nothing">Perdona, no te he entendido.</string>
+    <string name="voice_listening">Escuchando…</string>
+    <string name="voice_thinking">Pensando…</string>
+    <string name="voice_speaking">Hablando…</string>
+    <string name="voice_nothing_heard">No he oído nada.</string>
+    <string name="voice_mic_missing">Necesito permiso para usar el micrófono. Abre Vela para concederlo.</string>
+    <string name="voice_models_missing">Los modelos de voz aún no están descargados. Abre Vela para terminar la configuración.</string>
 </resources>

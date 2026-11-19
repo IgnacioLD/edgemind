@@ -95,12 +95,16 @@ def main():
             lr_scheduler_type="cosine",
             optim="adamw_torch",
             logging_steps=20,
-            save_strategy="no",
+            # One rolling checkpoint, so a stopped run resumes instead of starting over.
+            save_strategy="steps",
+            save_steps=250,
+            save_total_limit=1,
+            save_only_model=False,
             report_to="none",
             dataloader_pin_memory=False,
             dataloader_drop_last=True,  # a short last batch would be a new shape
         ),
-    ).train()
+    ).train(resume_from_checkpoint=any(Path(args.out).glob("checkpoint-*")))
     model.save_pretrained(args.out)
     tok.save_pretrained(args.out)
 
