@@ -1,14 +1,14 @@
-# Contributing to Vela
+# Contributing to Nico
 
-Thanks for considering a contribution. Vela is small and opinionated; a few notes will keep your PR moving.
+Thanks for considering a contribution. Nico is small and opinionated; a few notes will keep your PR moving.
 
 ## Fork & pull request flow
 
 1. Fork the repo on GitHub.
 2. Clone your fork and create a branch off `main`:
    ```bash
-   git clone git@github.com:<your-username>/vela.git
-   cd vela
+   git clone git@github.com:<your-username>/nico.git
+   cd nico
    git checkout -b my-change
    ```
 3. Make your change. Run a debug build locally to confirm it compiles:
@@ -52,7 +52,7 @@ The recipe:
 4. **Update the system prompt** in `Gemma4ModelWrapper.systemInstruction()` only if the model needs guidance about *when* to call the tool — most tools are self-explanatory from the `@Tool` description alone.
 5. **Test it manually.** The tool description is the model's only context; if the LLM can't pick the right tool from the `description`, refine it. Logs flow through Timber:
    ```bash
-   adb logcat | grep -i "vela\|gemma\|TOOL "
+   adb logcat | grep -i "nico\|gemma\|TOOL "
    ```
 
 Keep tool methods **idempotent and defensive**. Return a short string the model can verbalise back to the user. Do not throw — handle errors and return a string explaining the failure ("Calendar permission is not granted; ask the user to enable it.").
@@ -64,7 +64,7 @@ Keep tool methods **idempotent and defensive**. Return a short string the model 
 - **Hilt** for DI. New singletons go through `@Inject` constructors and are scoped at `SingletonComponent` unless they are explicitly per-ViewModel.
 - **Timber** for logging. No `println`, no `Log.d` directly.
 - **No comments that restate the code.** Comments should explain *why* a non-obvious decision was made, not what the code does. Match the existing tone in `Gemma4ModelWrapper.kt` for reference.
-- **No new dependencies** without justification in the PR description. Vela's dependency list is intentionally small.
+- **No new dependencies** without justification in the PR description. Nico's dependency list is intentionally small.
 
 ## Reporting bugs
 
@@ -72,10 +72,10 @@ File issues on GitHub. Useful bug reports include:
 
 - **Phone model** (e.g. "Samsung Galaxy S22").
 - **Android version** (Settings → About phone → Android version).
-- **Vela version** (read `versionName` from the app, or from `app/build.gradle.kts`).
+- **Nico version** (read `versionName` from the app, or from `app/build.gradle.kts`).
 - **Backend** the model loaded on — grep the logcat for `Gemma 4 ready on` and you'll see `gpu` or `cpu`.
 - **Steps to reproduce.** What did you say or type? What happened? What did you expect?
-- **Logcat** if relevant: `adb logcat -d | grep -i "vela\|gemma\|mediapipe" > vela.log` and attach.
+- **Logcat** if relevant: `adb logcat -d | grep -i "nico\|gemma\|mediapipe" > nico.log` and attach.
 - **Whether the model finished downloading** (~2.5 GB; first-launch failures often turn out to be partial downloads).
 
 For security-relevant issues, please open a private security advisory on GitHub instead of a public issue.

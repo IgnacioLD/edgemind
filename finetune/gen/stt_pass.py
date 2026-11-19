@@ -2,7 +2,7 @@
 
 Each utterance is spoken by a Piper voice and transcribed by Parakeet, the same recognizer the app
 runs. The transcript replaces the typed text: it carries Parakeet's capitals, punctuation, digits
-("60%") and mistakes ("Vela" heard as "Bella"), which typed templates never have.
+("60%") and mistakes ("Nico" written as "Niko"), which typed templates never have.
 
 Run from finetune/:  .venv/bin/python gen/stt_pass.py [lang ...]
 Reads data/{train,eval}.{lang}.jsonl, writes data/{train,eval}.{lang}.stt.jsonl.

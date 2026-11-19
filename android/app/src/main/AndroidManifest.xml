@@ -52,7 +52,7 @@
     </queries>
 
     <application
-        android:name=".VelaApplication"
+        android:name=".NicoApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -60,7 +60,7 @@
         android:label="@string/app_name"
         android:roundIcon="@android:drawable/ic_dialog_info"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Vela"
+        android:theme="@style/Theme.Nico"
         tools:targetApi="31">
 
         <!-- Required by LiteRT-LM docs to enable Backend.GPU(). Without these the platform
@@ -73,7 +73,7 @@
         <activity
             android:name=".presentation.MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Vela"
+            android:theme="@style/Theme.Nico"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -86,7 +86,7 @@
         <service
             android:name=".data.system.AssistantNotificationListener"
             android:exported="false"
-            android:label="Vela notification access"
+            android:label="Nico notification access"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -102,9 +102,9 @@
              the stub RecognitionService (required by the XML schema even though Gemma 4
              handles audio directly without a separate STT). -->
         <service
-            android:name=".presentation.voice.VelaVoiceInteractionService"
+            android:name=".presentation.voice.NicoVoiceInteractionService"
             android:exported="true"
-            android:label="Vela"
+            android:label="Nico"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
                 android:name="android.voice_interaction"
@@ -118,13 +118,13 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
         <service
-            android:name=".presentation.voice.VelaVoiceInteractionSessionService"
+            android:name=".presentation.voice.NicoVoiceInteractionSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
         <service
             android:name=".presentation.voice.StubRecognitionService"
             android:exported="true"
-            android:label="Vela speech recognition">
+            android:label="Nico speech recognition">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>

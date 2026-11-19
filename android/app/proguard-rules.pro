@@ -28,11 +28,11 @@
 }
 
 # Keep data classes for serialization
--keep,includedescriptorclasses class com.vela.assistant.domain.model.**$$serializer { *; }
--keepclassmembers class com.vela.assistant.domain.model.** {
+-keep,includedescriptorclasses class com.nico.assistant.domain.model.**$$serializer { *; }
+-keepclassmembers class com.nico.assistant.domain.model.** {
     *** Companion;
 }
--keepclasseswithmembers class com.vela.assistant.domain.model.** {
+-keepclasseswithmembers class com.nico.assistant.domain.model.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
@@ -55,4 +55,4 @@
 # sherpa-onnx: the native side reads config fields and calls methods by name over JNI, including
 # invoke() on the Piper audio callback object in PiperVoice.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
--keepclassmembers class com.vela.assistant.data.local.PiperVoice** { *** invoke(...); }
+-keepclassmembers class com.nico.assistant.data.local.PiperVoice** { *** invoke(...); }

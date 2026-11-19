@@ -4,7 +4,7 @@ Guidance for agents working in this repo. Keep it accurate: it drifted badly onc
 
 ## What this project is
 
-Vela is a private, on-device Google Assistant alternative for Android. The user triggers the
+Nico is a private, on-device Google Assistant alternative for Android. The user triggers the
 assistant (push-to-talk in the app, or the system assist gesture), speaks, and Gemma 4 E2B running
 locally either answers or calls a tool (timer, alarm, calendar, contacts, music, flashlight,
 volume, app launch, web search, Obsidian notes). No cloud, no telemetry, one outbound request ever
@@ -14,7 +14,7 @@ The app is fully implemented. There is no "Phase 0 stub" any more; do not re-add
 
 ## Repository layout
 
-- `android/` — the entire app. Single Gradle module (`:app`), package `com.vela.assistant`.
+- `android/` — the entire app. Single Gradle module (`:app`), package `com.nico.assistant`.
 
 ## Commands
 
@@ -23,9 +23,9 @@ From `android/`:
 ```bash
 ./gradlew assembleDebug
 ./gradlew test
-./gradlew :app:testDebugUnitTest --tests "com.vela.assistant.data.local.SilenceTrackerTest"
+./gradlew :app:testDebugUnitTest --tests "com.nico.assistant.data.local.SilenceTrackerTest"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb logcat | grep -iE "vela|gemma|litert"
+adb logcat | grep -iE "nico|gemma|litert"
 ```
 
 Toolchain: **JDK 21**, Kotlin 2.2.21, AGP 8.7.3, Gradle 8.9, compileSdk 35, targetSdk 34,
@@ -34,7 +34,7 @@ point it at Android Studio's bundled JBR. JDK 25 breaks this build.
 
 ## Architecture
 
-Clean-ish three layers under `app/src/main/kotlin/com/vela/assistant/`:
+Clean-ish three layers under `app/src/main/kotlin/com/nico/assistant/`:
 
 - `domain/` — pure Kotlin: models, repository interfaces, use cases.
 - `data/` — `local/` (inference, audio, TTS, model files, Room), `repository/`, `tool/`, `system/`.
@@ -42,7 +42,7 @@ Clean-ish three layers under `app/src/main/kotlin/com/vela/assistant/`:
 - `presentation/` — Compose + MVVM (`ChatScreen`/`ChatViewModel`), onboarding, voice services.
 - `di/` — `DatabaseModule`, `RepositoryModule`, `ToolModule`.
 
-A text/voice turn flows: `ChatViewModel` or `VelaVoiceInteractionSession` →
+A text/voice turn flows: `ChatViewModel` or `NicoVoiceInteractionSession` →
 `ModelRepository.runInference` → `Gemma4ModelWrapper.generate` → LiteRT-LM `Conversation` (which
 executes registered tools automatically) → streaming results back to the UI/TTS.
 
@@ -68,7 +68,7 @@ executes registered tools automatically) → streaming results back to the UI/TT
 
 ## Voice (`presentation/voice/`)
 
-- `VelaVoiceInteractionService` is a marker; `VelaVoiceInteractionSession` is the overlay
+- `NicoVoiceInteractionService` is a marker; `NicoVoiceInteractionSession` is the overlay
   (`res/layout/voice_overlay.xml`). `StubRecognitionService` exists only because the
   voice-interaction XML requires one - Gemma ingests audio directly, no separate STT.
 - The session loops: listen → answer → reopen the mic briefly for a follow-up (up to 4 turns).

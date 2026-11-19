@@ -1,4 +1,4 @@
-WRAP = ["{}", "{}", "{}", "please {}", "{} please", "hey {}", "ok {}", "vela {}"]
+WRAP = ["{}", "{}", "{}", "please {}", "{} please", "hey {}", "ok {}", "nico {}"]
 UNITS = {"seconds": ("second", "seconds"), "minutes": ("minute", "minutes"), "hours": ("hour", "hours")}
 _WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 DAYS = {"today": ["today"], "tomorrow": ["tomorrow"]} | {d: [d, f"on {d}", f"next {d}", f"this {d}"] for d in _WEEK}

@@ -2,13 +2,13 @@
 
 The generated data has about 65 distinct non-tool requests per language, so the model learned the
 phrasings instead of the boundary and fired tools on unseen questions ("what's 15 times 12" set a
-timer). MASSIVE has thousands of real requests per language for things Vela has no tool for.
+timer). MASSIVE has thousands of real requests per language for things Nico has no tool for.
 
 Run from finetune/:  .venv/bin/python gen/massive.py
 Needs out/massive/1.1/data/{locale}.jsonl, unpacked from
 https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz
 Writes data/train.{lang}.massive.jsonl (MASSIVE train split) and data/eval.{lang}.massive.jsonl
-(MASSIVE test split). Eval rows for tools carry "tool_only": MASSIVE has no arguments in Vela's
+(MASSIVE test split). Eval rows for tools carry "tool_only": MASSIVE has no arguments in Nico's
 shape, so only the tool choice is scored.
 """
 import json
@@ -19,7 +19,7 @@ from build import DEV
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = {"en": "en-US", "es": "es-ES", "pt": "pt-PT", "fr": "fr-FR", "de": "de-DE", "it": "it-IT"}
-# Intents Vela has no tool for. Left out on purpose: anything a person could fairly expect a Vela
+# Intents Nico has no tool for. Left out on purpose: anything a person could fairly expect a Nico
 # tool to take (lights vs flashlight, lists vs notes, radio/podcasts vs music, date and time).
 NO_TOOL = {
     "alarm_query", "alarm_remove", "calendar_remove", "cooking_query", "cooking_recipe", "datetime_convert",
@@ -29,7 +29,7 @@ NO_TOOL = {
     "social_query", "takeaway_order", "takeaway_query", "transport_query", "transport_taxi", "transport_ticket",
     "transport_traffic", "weather_query",
 }
-# Intents that are one Vela tool whatever the wording. Arguments are known only for the volume pair.
+# Intents that are one Nico tool whatever the wording. Arguments are known only for the volume pair.
 TOOL = {"audio_volume_up": ("change_volume", {"direction": "up"}), "audio_volume_down": ("change_volume", {"direction": "down"}),
         "alarm_set": ("set_alarm", None), "play_music": ("play_music", None)}
 TRAIN_NO_TOOL = 1500  # per language; about as many as the generated catch-all rows

@@ -1,17 +1,17 @@
-# Vela
+# Nico
 > Private, on-device AI assistant for Android. Powered by Gemma 4 — no data leaves your device.
 
-## What is Vela
+## What is Nico
 
-Vela is a fully local voice assistant: hold the mic (or use the system assist gesture), speak in any language, and Gemma 4 — running on the phone's GPU — either answers directly or invokes a tool (timer, calendar, music, contacts, flashlight, volume, app launch, web search). Tool calls run on-device against Android system APIs. The audio goes straight into the model; there is no separate cloud speech-to-text step. No telemetry. No analytics. No accounts.
+Nico is a fully local voice assistant: hold the mic (or use the system assist gesture), speak in any language, and Gemma 4 — running on the phone's GPU — either answers directly or invokes a tool (timer, calendar, music, contacts, flashlight, volume, app launch, web search). Tool calls run on-device against Android system APIs. The audio goes straight into the model; there is no separate cloud speech-to-text step. No telemetry. No analytics. No accounts.
 
 ## Privacy
 
-Vela is private by design, not by promise. The reasons are technical and inspectable in this repo:
+Nico is private by design, not by promise. The reasons are technical and inspectable in this repo:
 
 - **Inference runs locally.** The model file (`gemma-4-E2B-it.litertlm`) is downloaded once on first launch from the public HuggingFace `litert-community` repo and lives in the app's external files dir. All token generation happens inside the process via [LiteRT-LM](https://github.com/google-ai-edge/litert-lm) on the device's GPU.
 - **No analytics or crash SDKs.** No Firebase, Crashlytics, Sentry, Mixpanel, Amplitude, Google Analytics, Bugsnag, or any other telemetry library. You can verify this in `android/app/build.gradle.kts` — the dependency list is short and every entry is either AndroidX, Compose, Hilt, kotlinx, Room, DataStore, Timber (local logging only), or LiteRT-LM.
-- **Only one outbound network request.** The `INTERNET` permission is used solely by `data/local/ModelDownloader.kt` to fetch the model from HuggingFace on first run. No other code path opens a socket. The web-search tool fires an `Intent.ACTION_WEB_SEARCH` which is handled by your default browser — Vela itself does not contact a search engine.
+- **Only one outbound network request.** The `INTERNET` permission is used solely by `data/local/ModelDownloader.kt` to fetch the model from HuggingFace on first run. No other code path opens a socket. The web-search tool fires an `Intent.ACTION_WEB_SEARCH` which is handled by your default browser — Nico itself does not contact a search engine.
 - **No remote logs.** Logging uses Timber, which writes to logcat only. Nothing is uploaded anywhere.
 - **Auditable source.** GPL-3.0-or-later. Read the code, build it yourself, change it.
 
@@ -67,12 +67,12 @@ Tools registered in `data/tool/` and exposed to Gemma 4 via `@Tool` / `@ToolPara
 - **App launch** — start any installed app by package via `PackageManager.getLaunchIntentForPackage`.
 - **Web search** — fire `Intent.ACTION_WEB_SEARCH` so the system browser handles the actual query.
 
-Vela also registers as a `VoiceInteractionService` so the user can set it as the device's default Assistant — long-pressing home (or using the assist gesture) brings up the Vela overlay.
+Nico also registers as a `VoiceInteractionService` so the user can set it as the device's default Assistant — long-pressing home (or using the assist gesture) brings up the Nico overlay.
 
 ## Known limitations
 
-- **Spotify auto-play is gated.** Spotify's `onPlayFromSearch` only honours requests from Google Assistant; third-party callers (including Vela) can open Spotify but cannot make it auto-play a specific artist. If Poweramp is installed it is preferred; otherwise music control uses MediaSession transport keys (pause / next / previous) which work across all apps.
-- **KV cache auto-resets every 20 turns.** Empirically Gemma 4 E2B's persistent dialogue cache starts producing 1-token nonsense after enough turns. Vela now auto-drops the conversation at turn 20 and emits a subtle Snackbar ("Conversation reset to keep responses fresh."). The "+" button in the top bar resets manually any time.
+- **Spotify auto-play is gated.** Spotify's `onPlayFromSearch` only honours requests from Google Assistant; third-party callers (including Nico) can open Spotify but cannot make it auto-play a specific artist. If Poweramp is installed it is preferred; otherwise music control uses MediaSession transport keys (pause / next / previous) which work across all apps.
+- **KV cache auto-resets every 20 turns.** Empirically Gemma 4 E2B's persistent dialogue cache starts producing 1-token nonsense after enough turns. Nico now auto-drops the conversation at turn 20 and emits a subtle Snackbar ("Conversation reset to keep responses fresh."). The "+" button in the top bar resets manually any time.
 - **Lower-end devices not guaranteed.** First-token latency depends heavily on GPU support; CPU-only fallback is functional but slow enough to feel broken on phones without OpenCL.
 - **Phase 6 (always-on listening) is not shipped.** Push-to-talk and the system assist gesture are the two entry points.
 - **Vision input is out of scope for v1.**

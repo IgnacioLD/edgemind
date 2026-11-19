@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vela.assistant"
+    namespace = "com.nico.assistant"
     // The LiteRT 2.1.4 / TFLite 2.16.1 dep set pulls newer AndroidX + Compose AARs that need
     // at least 35. We don't go higher because the Compose BOM pinned below is from 2023 — at
     // SDK 36 it crashes with "LayoutNode should be attached to an owner" during draw passes.
@@ -17,7 +17,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.vela.assistant"
+        applicationId = "com.nico.assistant"
         minSdk = 26
         targetSdk = 34
         // SemVer (MAJOR.MINOR.PATCH). versionCode is a monotonically-increasing integer that

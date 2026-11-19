@@ -1,4 +1,4 @@
-WRAP = ["{}", "{}", "{}", "bitte {}", "{} bitte", "hey {}", "ok {}", "vela {}"]
+WRAP = ["{}", "{}", "{}", "bitte {}", "{} bitte", "hey {}", "ok {}", "nico {}"]
 UNITS = {"seconds": ("sekunde", "sekunden"), "minutes": ("minute", "minuten"), "hours": ("stunde", "stunden")}
 _WEEK = {"monday": "montag", "tuesday": "dienstag", "wednesday": "mittwoch", "thursday": "donnerstag",
          "friday": "freitag", "saturday": "samstag", "sunday": "sonntag"}

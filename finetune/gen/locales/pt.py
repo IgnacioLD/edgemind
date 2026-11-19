@@ -1,4 +1,4 @@
-WRAP = ["{}", "{}", "{}", "por favor {}", "{} por favor", "olha {}", "ok {}", "vela {}"]
+WRAP = ["{}", "{}", "{}", "por favor {}", "{} por favor", "olha {}", "ok {}", "nico {}"]
 UNITS = {"seconds": ("segundo", "segundos"), "minutes": ("minuto", "minutos"), "hours": ("hora", "horas")}
 _FEM = {"monday": "segunda", "tuesday": "terça", "wednesday": "quarta", "thursday": "quinta", "friday": "sexta"}
 _MASC = {"saturday": "sábado", "sunday": "domingo"}
