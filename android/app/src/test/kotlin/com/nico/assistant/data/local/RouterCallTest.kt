@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package com.nico.assistant.data.local
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class RouterCallTest {
+    @Test
+    fun `developer text matches the training render`() {
+        // Copied from finetune/gen/build.py DEV and finetune/train.py NOTES_ON.
+        assertThat(routerInstruction(notesEnabled = false))
+            .isEqualTo("You are a model that can do function calling with the following functions")
+        assertThat(routerInstruction(notesEnabled = true))
+            .isEqualTo("You are a model that can do function calling with the following functions Notes are enabled.")
+    }
+
+    @Test
+    fun `parses strings, numbers and booleans`() {
+        val call = parseRouterCall(
+            "<start_function_call>call:create_event{day:<escape>thursday<escape>,duration_minutes:45,hour:14,minute:0," +
+                "title:<escape>lunch, {maybe} at 2:30<escape>}<end_function_call>",
+        )
+        assertThat(call).isEqualTo(
+            RouterCall(
+                "create_event",
+                mapOf("day" to "thursday", "duration_minutes" to 45L, "hour" to 14L, "minute" to 0L, "title" to "lunch, {maybe} at 2:30"),
+            ),
+        )
+        assertThat(parseRouterCall("call:set_flashlight{on:false}")?.args).isEqualTo(mapOf("on" to false))
+        assertThat(parseRouterCall("call:answer_web{}")).isEqualTo(RouterCall("answer_web", emptyMap()))
+    }
+
+    @Test
+    fun `prose and cut-off calls are not calls`() {
+        assertThat(parseRouterCall("I can certainly help with that.")).isNull()
+        assertThat(parseRouterCall("call:set_timer{amount:5,unit:<escape>min")).isNull()
+        assertThat(parseRouterCall("call:set_timer{amount:5")).isNull()
+        assertThat(parseRouterCall("call:{}")).isNull()
+    }
+}

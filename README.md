@@ -1,86 +1,117 @@
-# Vela
-> Private, on-device AI assistant for Android. Powered by Gemma 4 — no data leaves your device.
+<div align="center">
 
-## What is Vela
+# Nico
 
-Vela is a fully local voice assistant: hold the mic (or use the system assist gesture), speak in any language, and Gemma 4 — running on the phone's GPU — either answers directly or invokes a tool (timer, calendar, music, contacts, flashlight, volume, app launch, web search). Tool calls run on-device against Android system APIs. The audio goes straight into the model; there is no separate cloud speech-to-text step. No telemetry. No analytics. No accounts.
+**An on-device voice assistant for Android.**
+
+Speech recognition, request routing and the spoken reply run on the phone.<br>
+No accounts and no telemetry.
+
+![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)
+![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20ES%20%C2%B7%20PT%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20IT-informational)
+![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
+
+</div>
+
+---
+
+## How it works
+
+Type or hold the mic in the app, use the system assist gesture, or say "Nico" (opt-in wake word). Requests can be in any of six languages; Nico replies in the one you spoke.
+
+```mermaid
+flowchart LR
+    A([You speak]) --> B[Parakeet TDT v3<br/><sub>speech-to-text</sub>]
+    B --> C[FunctionGemma 270M<br/><sub>fine-tuned router</sub>]
+    C -->|one tool call| D[Tool<br/><sub>timer, music, calendar...</sub>]
+    D -->|sentence to say| E[Piper voice<br/><sub>text-to-speech</sub>]
+    E --> F([Nico replies])
+```
+
+| Stage | Model | Runs on |
+|---|---|---|
+| **Hear** | [Parakeet TDT v3](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8), int8, one model for all six languages | sherpa-onnx, CPU |
+| **Understand** | [FunctionGemma 270M](https://huggingface.co/google/functiongemma-270m-it), fine-tuned on Nico's tools in [`finetune/`](finetune) | LiteRT-LM, CPU |
+| **Speak** | A [Piper](https://github.com/rhasspy/piper) voice for the app language, platform TTS as fallback | sherpa-onnx |
+
+The router turns each utterance into one tool call and never writes prose. The sentence you hear is written by the tool, from the app's translated strings. A request the router doesn't map to a tool goes to the Wikipedia lookup (when enabled).
+
+## What it can do
+
+| | |
+|---|---|
+| **Time** | Set a timer or an alarm, say the time or date |
+| **Calendar** | Read or create events for today, tomorrow or a weekday name (no other dates yet) |
+| **Music** | Play or search a song, artist or album; pause, resume, next, previous; say what's playing (needs notification access). Prefers Metrolist or Poweramp when installed |
+| **Phone** | Set or nudge the media volume, flashlight, battery level, open an installed app by name |
+| **Contacts** | Say a contact's phone number (it does not call) |
+| **Maps** | Open a place search in the maps app |
+| **Questions** | Read the first two sentences of the best-matching Wikipedia article; if none, open a web search in the browser. It is a lookup, not a general question answerer |
+| **Notes** | Read a note aloud or append to one, in an Obsidian vault at `/sdcard/Obsidian` (opt-in) |
+
+Nico registers as a `VoiceInteractionService`, so it can be set as the default assistant: the assist gesture opens its overlay, which listens, answers, and listens again briefly for up to three more requests. Each request is handled on its own (see limitations).
+
+### Accuracy
+
+The current router (`multi-v3`) does not yet pass its own eval gates (`finetune/eval.py`: right tool >= 97%, right call >= 92%, an action fired on a non-tool request <= 1%). On held-out transcribed speech it picks the right tool 94-97% of the time depending on the language, gets the whole call right 78-91% of the time, and fires an action on up to 5% of requests that should have gone to the web answer. On human-written MASSIVE requests it picks the right tool 90-95% of the time; most misses are music and alarm requests sent to the web answer. Expect some misheard or misrouted requests.
 
 ## Privacy
 
-Vela is private by design, not by promise. The reasons are technical and inspectable in this repo:
+- **Audio and transcripts stay on the phone.** Speech-to-text, routing and speech synthesis run locally.
+- **No analytics, crash SDKs or accounts.** The dependency list in [`android/app/build.gradle.kts`](android/app/build.gradle.kts) is AndroidX, Compose, Hilt, kotlinx, Room, DataStore, Timber (logcat only), LiteRT-LM, LiteRT and sherpa-onnx.
+- **Outbound requests:**
+  - **Model downloads** on first launch, from pinned Hugging Face commits, each verified against its size and SHA-256 ([`models.manifest`](android/app/src/main/assets/models.manifest), [`ModelDownloader.kt`](android/app/src/main/kotlin/com/nico/assistant/data/local/ModelDownloader.kt)).
+  - **Wikipedia**, for requests that match no tool, while "web answers" is on (the default). The request text is sent to Wikipedia's search.
+- **GPL-3.0-or-later.**
 
-- **Inference runs locally.** The model file (`gemma-4-E2B-it.litertlm`) is downloaded once on first launch from the public HuggingFace `litert-community` repo and lives in the app's external files dir. All token generation happens inside the process via [LiteRT-LM](https://github.com/google-ai-edge/litert-lm) on the device's GPU.
-- **No analytics or crash SDKs.** No Firebase, Crashlytics, Sentry, Mixpanel, Amplitude, Google Analytics, Bugsnag, or any other telemetry library. You can verify this in `android/app/build.gradle.kts` — the dependency list is short and every entry is either AndroidX, Compose, Hilt, kotlinx, Room, DataStore, Timber (local logging only), or LiteRT-LM.
-- **Only one outbound network request.** The `INTERNET` permission is used solely by `data/local/ModelDownloader.kt` to fetch the model from HuggingFace on first run. No other code path opens a socket. The web-search tool fires an `Intent.ACTION_WEB_SEARCH` which is handled by your default browser — Vela itself does not contact a search engine.
-- **No remote logs.** Logging uses Timber, which writes to logcat only. Nothing is uploaded anywhere.
-- **Auditable source.** GPL-3.0-or-later. Read the code, build it yourself, change it.
+## Requirements
 
-## Hardware requirements
-
-- **Recommended phone:** Samsung Galaxy S22 or equivalent — 8 GB RAM, modern Snapdragon/Tensor SoC, GPU with OpenCL support.
-- **Android version:** 8.0+ (API 26).
-- **Storage:** ~3 GB free for the Gemma 4 weights (downloaded on first launch).
-- **GPU:** OpenCL is preferred; the runtime falls back to CPU if `Backend.GPU()` initialisation fails, but inference latency on CPU-only devices is significantly worse and not the supported configuration.
-
-Lower-end / older devices may install and run, but the assistant experience (especially first-token latency and audio inference) is not guaranteed.
+| | |
+|---|---|
+| **Tested on** | Samsung Galaxy S22 (8 GB RAM) |
+| **Android** | 8.0+ (API 26), `arm64-v8a` only |
+| **Storage** | ~1 GB: Parakeet (~670 MB), router (~290 MB), one Piper voice (~63 MB) |
 
 ## Building
 
 ```bash
 cd android
 ./gradlew assembleDebug
+./gradlew test
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Java version
-
-This project requires **JDK 21**. The Kotlin toolchain is pinned to 21 via `kotlin { jvmToolchain(21) }` in `app/build.gradle.kts`, and the Foojay resolver in `settings.gradle.kts` will auto-download a JDK 21 if one isn't installed. If you have JDK 25 installed system-wide and Gradle still picks it up, point `JAVA_HOME` at an installed JDK 21 — for example, the one bundled with Android Studio:
+Requires **JDK 21**; JDK 25 breaks the build. If Gradle picks the wrong one, use Android Studio's:
 
 ```bash
 export JAVA_HOME=/Applications/Android\ Studio.app/Contents/jbr/Contents/Home
 ```
 
-JDK 25 is currently incompatible with the Kotlin/Gradle versions used here.
+> [!IMPORTANT]
+> **The router model is not downloadable yet.** Parakeet and the voices download from inside the app, but the fine-tuned router has no public URL. Build it with [`finetune/`](finetune) (train, `export.sh`, `eval.py`), open the app once so it creates its folders, then push it:
+> ```bash
+> adb push finetune/out/<run>/model.litertlm \
+>   /sdcard/Android/data/com.nico.assistant/files/models/nico-router.litertlm
+> ```
 
-### Model download
+## Repository
 
-The APK does **not** bundle the model weights. On first launch the app downloads the Gemma 4 E2B `.litertlm` file into the app's external files directory and verifies completion via a sentinel marker:
-
-- **Model:** `gemma-4-E2B-it.litertlm`
-- **Source:** `https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm`
-- **Size:** ~2.5 GB (Wi-Fi recommended)
-
-`ModelDownloader.kt` reports per-byte progress to a `Flow` consumed by `ChatScreen` (which renders a download UI), supports HTTP byte-range resume on partial downloads, and surfaces errors back to the UI.
-
-## Supported features
-
-Tools registered in `data/tool/` and exposed to Gemma 4 via `@Tool` / `@ToolParam` annotations:
-
-- **Timer** — set countdown timers via the system clock app (`AlarmClock.ACTION_SET_TIMER`).
-- **Alarm** — set alarms via `AlarmClock.ACTION_SET_ALARM`.
-- **Calendar (read)** — query events from `CalendarContract.Events` for a given time range.
-- **Calendar (write)** — create new events.
-- **Contacts** — look up phone numbers / names via `ContactsContract`.
-- **Music** — play, pause, skip, previous, now-playing. Targets Poweramp explicitly when installed (its API documents `onPlayFromSearch` from third-party callers, unlike Spotify which gates that path to Google Assistant). Falls back to whichever app handles `MEDIA_PLAY_FROM_SEARCH`.
-- **Device** — get battery status.
-- **Flashlight** — toggle the camera torch via `CameraManager.setTorchMode`.
-- **Volume** — adjust media stream volume.
-- **App launch** — start any installed app by package via `PackageManager.getLaunchIntentForPackage`.
-- **Web search** — fire `Intent.ACTION_WEB_SEARCH` so the system browser handles the actual query.
-
-Vela also registers as a `VoiceInteractionService` so the user can set it as the device's default Assistant — long-pressing home (or using the assist gesture) brings up the Vela overlay.
+```
+android/    the app: single Gradle module, package com.nico.assistant
+finetune/   the router: tool list, six-language data generator, training, export, eval
+wakeword/   work in progress: a dedicated "Nico" wake word model
+```
 
 ## Known limitations
 
-- **Spotify auto-play is gated.** Spotify's `onPlayFromSearch` only honours requests from Google Assistant; third-party callers (including Vela) can open Spotify but cannot make it auto-play a specific artist. If Poweramp is installed it is preferred; otherwise music control uses MediaSession transport keys (pause / next / previous) which work across all apps.
-- **KV cache auto-resets every 20 turns.** Empirically Gemma 4 E2B's persistent dialogue cache starts producing 1-token nonsense after enough turns. Vela now auto-drops the conversation at turn 20 and emits a subtle Snackbar ("Conversation reset to keep responses fresh."). The "+" button in the top bar resets manually any time.
-- **Lower-end devices not guaranteed.** First-token latency depends heavily on GPU support; CPU-only fallback is functional but slow enough to feel broken on phones without OpenCL.
-- **Phase 6 (always-on listening) is not shipped.** Push-to-talk and the system assist gesture are the two entry points.
-- **Vision input is out of scope for v1.**
+- **The wake word costs battery.** It keeps the microphone open and the CPU awake. Measured on a Galaxy S22 with the screen off: about +1% battery per hour just for the open microphone, and up to about +3% per hour with people talking nearby, because every utterance is transcribed. It's off by default. A small dedicated wake word model ([`wakeword/`](wakeword)) is in progress to try to reduce this.
+- **No dialogue memory.** Each request is routed on its own, so follow-ups like "and tomorrow?" aren't understood.
+- **Obsidian needs `MANAGE_EXTERNAL_STORAGE`**, fine for sideloaded builds but a blocker for the Play Store.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the fork-and-PR workflow, the recipe for adding a new tool, code style, and how to file a bug report.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 
-GPL-3.0-or-later. See [`LICENSE`](LICENSE) for the full text.
+GPL-3.0-or-later. See [`LICENSE`](LICENSE).

@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vela.assistant"
+    namespace = "com.nico.assistant"
     // The LiteRT 2.1.4 / TFLite 2.16.1 dep set pulls newer AndroidX + Compose AARs that need
     // at least 35. We don't go higher because the Compose BOM pinned below is from 2023 — at
     // SDK 36 it crashes with "LayoutNode should be attached to an owner" during draw passes.
@@ -17,7 +17,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.vela.assistant"
+        applicationId = "com.nico.assistant"
         minSdk = 26
         targetSdk = 34
         // SemVer (MAJOR.MINOR.PATCH). versionCode is a monotonically-increasing integer that
@@ -57,14 +57,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf(
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api"
-        )
     }
 
     buildFeatures {
@@ -111,24 +103,29 @@ dependencies {
     // Hilt Dependency Injection
     implementation("com.google.dagger:hilt-android:2.57.2")
     kapt("com.google.dagger:hilt-android-compiler:2.57.2")
+    // LiteRT-LM 0.18+ needs Kotlin 2.4, and Hilt 2.57 bundles a metadata reader that stops at 2.3.
+    // Hilt 2.59+ reads 2.4 but requires AGP 9; drop this line when the build moves to AGP 9.
+    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
 
-    // Kotlin reflection — litertlm's ReflectionTool reflects over @Tool-annotated functions.
-    implementation("org.jetbrains.kotlin:kotlin-reflect:2.2.21")
 
     // On-device LLM inference — LiteRT-LM (Gemma 4 E2B with native audio).
     // We use this rather than MediaPipe `tasks-genai` because Gemma 4's audio adapter sections are
     // CPU-pinned in the .litertlm but tasks-genai's audio executor is hardcoded GPU-only and fails
     // to load LlmParameters. LiteRT-LM exposes per-modality backends (GPU LLM, CPU audio) which
     // is what the model actually requires.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.10.2")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
+
+    // Speech: Parakeet (speech-to-text), Silero (voice activity) and Piper (voices), all on-device.
+    // Stay on 1.x: 2.0 removed the built-in espeak-ng phonemizer that Piper voices need.
+    implementation("k2-fsa:sherpa-onnx:1.13.8@aar")
 
     // LiteRT core runtime — provides libLiteRt.so + libLiteRtClGlAccelerator.so used by the
     // GPU backend. Mirrors google-ai-edge/litert-samples qualcomm/gemma_on_device.
@@ -153,16 +150,12 @@ dependencies {
     // Timber (logging)
     implementation("com.jakewharton.timber:timber:5.0.1")
 
-    // ML Kit on-device language identification — used so the TTS engine can pick a Locale that
-    // matches whatever language Gemma 4 chose to reply in. Self-contained (no Play Services
-    // dependency at runtime); model is bundled into the AAR and runs entirely on-device.
-    implementation("com.google.mlkit:language-id:17.0.6")
 
     // Testing - Unit Tests
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.7.0")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("app.cash.turbine:turbine:1.0.0")
     testImplementation("com.google.truth:truth:1.1.5")
     testImplementation("androidx.arch.core:core-testing:2.2.0")
@@ -182,4 +175,14 @@ dependencies {
 
 kapt {
     correctErrorTypes = true
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        optIn.addAll(
+            "kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+        )
+    }
 }

@@ -1,68 +1,108 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for agents working in this repo. Keep it accurate: it has drifted badly twice already
+(it described a Gemma 4 E2B conversation long after that was replaced).
 
 ## What this project is
 
-Vela is a private, on-device Google Assistant alternative for Android. The user holds a button (or invokes via the assist gesture once Phase 5 lands), speaks, and Gemma 4 — running locally — either answers directly or calls a tool (calendar, music control, timer, web search, etc.). No cloud, no telemetry.
-
-The repo is mid-pivot from an earlier Phi-3 ONNX chat app. **Phase 0 (demolition) has been completed**: the entire ONNX/TFLite/Phi-3 stack is gone, the inference repository is stubbed to return an "not implemented" error, and Clean Architecture / DI / Compose UI / Room scaffolding has been preserved for reuse.
-
-The phased rollout plan lives at `/Users/nade/.claude/plans/sorted-sprouting-glacier.md`. Read it before making non-trivial changes — it has the per-phase scope and acceptance criteria.
+Nico is an on-device voice assistant for Android. A request is typed, held-to-talk in the app, said
+through the system assist gesture, or said after "Nico" (opt-in wake word). Three local models
+handle it: Parakeet TDT v3 (speech-to-text) → a fine-tuned FunctionGemma 270M router (one tool call
+per utterance) → a Piper voice (speech). Six languages: en, es, pt, fr, de, it. Outbound network:
+model downloads, and Wikipedia for `answer_web` while web answers are enabled.
 
 ## Repository layout
 
-- `android/` — the Android app. Single Gradle module (`:app`), package `com.vela.assistant`, root project name `Vela`. All app work lives here.
+- `android/` - the app. Single Gradle module (`:app`), package `com.nico.assistant`.
+- `finetune/` - the router: `tools.json` (source of truth for tools), `gen/` (six-language data
+  generator), `train.py`, `export.sh` (to `.litertlm`), `eval.py` (scores the exported bundle the
+  way the phone runs it, with per-language gates).
+- `wakeword/` - in progress: a microWakeWord model for "Nico" (data and vendored repos gitignored).
 
-There is intentionally no `ml/` directory or top-level design doc anymore; those were Phi-3 quantization research and have been deleted.
-
-## Common commands
+## Commands
 
 From `android/`:
 
 ```bash
-./gradlew assembleDebug                 # build debug APK
-./gradlew assembleRelease               # build release APK (R8/ProGuard)
-./gradlew test                          # JVM unit tests
-./gradlew :app:testDebugUnitTest --tests "com.vela.assistant.domain.usecase.SendMessageUseCaseTest"  # single test
-./gradlew connectedAndroidTest          # instrumentation tests (needs device/emulator)
+./gradlew assembleDebug
+./gradlew test
+./gradlew :app:testDebugUnitTest --tests "com.nico.assistant.data.local.SilenceTrackerTest"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb logcat | grep -i "vela\|gemma\|mediapipe"
+adb logcat | grep -iE "nico|router|SpeechToText|WakeWord|TOOL "
 ```
 
-Toolchain: Kotlin 1.9.20, JVM target 17, Hilt with `kapt` (keep `kapt` for Hilt + Room).
+Toolchain: **JDK 21** (JDK 25 breaks the build), Kotlin 2.4.0, AGP 8.7.3, Gradle 8.9, compileSdk 35,
+targetSdk 34, minSdk 26, `arm64-v8a` only. Hilt uses `kapt`.
 
 ## Architecture
 
-Clean Architecture in three layers under `app/src/main/kotlin/com/vela/assistant/`:
+Three layers under `app/src/main/kotlin/com/nico/assistant/`: `domain/` (pure Kotlin), `data/`
+(`local/` models, audio, TTS, downloads; `tool/`; `repository/`), `presentation/` (Compose + MVVM,
+onboarding, voice services), `di/`.
 
-- `domain/` — pure Kotlin: `model/` (Conversation, Message, InferenceRequest, InferenceResult), `repository/` (interfaces), `usecase/` (SendMessageUseCase, CreateConversationUseCase, GetConversationsUseCase). No Android imports.
-- `data/` — `local/` (Room DAOs/entities; will host Gemma4ModelWrapper + AudioRecorder + AndroidTtsEngine), `repository/` (impls; `ModelRepositoryImpl` is currently a Phase 0 stub), `mapper/`. Hilt-injected.
-- `presentation/` — Compose + MVVM (`ChatViewModel` exposes `StateFlow`, `ChatScreen` collects).
-- `di/` — Hilt modules (`DatabaseModule`, `RepositoryModule`).
+A turn: `ChatViewModel` / `NicoVoiceInteractionSession` / `WakeWordService` →
+`ModelRepositoryImpl.runInference` (transcribes audio with `SpeechToText`, strips a leading "Nico",
+sets the reply language with `AppLanguage.follow`) → `RouterModel.generate` → `ToolDispatcher.run`
+→ the tool's sentence → `AndroidTtsEngine` (Piper via `PiperVoice`, platform TTS as fallback).
 
-`InferenceResult` is a sealed class (`Loading`/`Streaming`/`Success`/`Error`) — keep it; it fits both the streaming-token UX and the upcoming tool-call loop.
+## Router (`data/local/RouterModel.kt`)
 
-## Phase 0 stub: what's compiling but not running
+- LiteRT-LM on **CPU only**: 270M bundles emit `<pad>` on the GPU backend.
+- A fresh `Conversation` per utterance, greedy sampling, no dialogue memory.
+- The prompt carries **no tool declarations**: the fine-tune memorised the tool set, which keeps a
+  request near 50 tokens. The developer text must match training exactly (`routerInstruction`,
+  `finetune/train.py` `render`), or accuracy collapses.
+- Anything that is not a call goes to `answer_web` with the raw utterance.
+- `generationLock` serializes turns across chat, overlay, wake word and benchmark.
+- Current bundle `multi-v3` fails the `eval.py` gates: on transcribed speech tool 94-97%, call
+  78-91%, false actions up to 5%; on MASSIVE tool 90-95%, mostly play_music/set_alarm sent to
+  answer_web. Logs in `finetune/runs/eval-v3-*.log`.
 
-`ModelRepositoryImpl.runInference()` currently emits a single `InferenceResult.Error("Inference not implemented yet — Phase 1 will wire Gemma 4 via MediaPipe.")`. The DI graph, ChatViewModel, ChatScreen, Room persistence, and SendMessageUseCase all wire through it correctly — so the app launches, you can type a message, and you'll see the stub error in the UI. **Do not** add fake/mock generation here; replace it with the real Gemma 4 wrapper when Phase 1 starts.
+## Voice (`presentation/voice/`, `data/local/`)
 
-Removed in Phase 0 and not coming back in the same form: `IntentRouterUseCase` (single-model architecture, no routing), `ModelType` enum (one model), the entire ONNX/TFLite/Phi3BPETokenizer/SimpleTokenizer/ImagePreprocessor/TFLiteModelWrapper set.
+- `SpeechToText`: Parakeet through sherpa-onnx, one model for all languages, 4 threads.
+- Overlay (`NicoVoiceInteractionSession`): first turn plus up to 3 follow-ups, closes on silence.
+- `WakeWordService`: foreground mic service. Energy gate → Silero VAD → `SpeechSegmenter` →
+  Parakeet on the first 3 s → `wakeCommand`. Holds a partial wake lock while enabled.
+  **Battery** (Galaxy S22, screen off, 30 min runs): Nico stopped 77.5 mAh; microphone open with the
+  wake lock but no models 94.4 mAh (~+1%/h, the floor any always-on listener pays); full wake word
+  131 mAh (~+3%/h), but that run had people talking and a Bluetooth spike, so the models' share is
+  somewhere between ~0 and ~2%/h depending on how much speech is around. The CPU never suspends and
+  Parakeet transcribes nearby conversations. Off by default.
+- `AndroidTtsEngine` initializes lazily; init failure or a 5 s timeout marks TTS unavailable and
+  releases waiters. Never make a caller hang on TTS.
 
-## What to add in upcoming phases (high level)
+## Tools
 
-- **Phase 1**: `data/local/Gemma4ModelWrapper.kt` (MediaPipe `LlmInference` + `LlmInferenceSession`, streaming via `callbackFlow`), `data/local/ModelDownloader.kt` (HuggingFace `.litertlm` download to external files dir on first run), gradle dep `com.google.mediapipe:tasks-genai:<verify-version>`.
-- **Phase 2**: `data/local/AudioRecorder.kt` (16 kHz mono PCM, AudioRecord, ≤30 s segments) and `data/local/AndroidTtsEngine.kt` (Android `TextToSpeech` wrapper). Push-to-talk UI.
-- **Phase 3**: `domain/tool/{Tool, ToolRegistry}` interfaces + `data/llm/{ToolPromptBuilder, ToolCallParser}` + `domain/usecase/AssistantTurnUseCase` (loop: stream → detect tool call → execute → continue). First tools: `TimerTool`, `CalendarReadTool`, `WebSearchTool`.
-- **Phase 4**: `data/system/AssistantNotificationListener.kt` (NotificationListenerService) + `MusicControlTool`, plus calendar-write/contacts/app-launch/flashlight/volume tools.
-- **Phase 5**: `presentation/voice/VelaVoiceInteractionService(+Session+SessionService).kt` and `res/xml/voice_interaction_service.xml` to register as the device's default assistant via `RoleManager.ROLE_ASSISTANT`.
-- **Phase 6** (optional): `data/audio/SileroVad.kt` + `AssistantListeningService.kt` for hands-free continuous listening behind a settings toggle.
+Adding one means data + retraining, not just code: `finetune/tools.json`, templates in every
+`finetune/gen/locales/*.py`, a method in `data/tool/`, an entry in `ToolDispatcher.handlers`, strings
+in all six `values*/strings.xml`, then rebuild data, train, export, eval. `ToolDispatcherTest` fails
+if the dispatcher and `tools.json` drift. See `CONTRIBUTING.md`. Do not add a tool whose only effect
+is opening a chooser the user must then drive.
 
-Out of scope for v1: vision input, `CALL_PHONE`/`SEND_SMS` (Play Store policy), Wi-Fi/Bluetooth toggles, wake-word.
+## Models on the phone
 
-## Non-obvious things to know
+- Downloaded by the app: Parakeet and the Piper voice for the app language, from pinned Hugging Face
+  commits in `assets/models.manifest`, verified by size and SHA-256, written as `.part` and renamed.
+- **The router has no public URL**: push `finetune/out/<run>/model.litertlm` to
+  `/sdcard/Android/data/com.nico.assistant/files/models/nico-router.litertlm`. Open the app first so
+  it creates `models/` itself: a directory made by `adb shell mkdir` belongs to the shell user and the
+  downloader then fails with EACCES. Presence is `exists()`, so the app will try to load a router that
+  is still being pushed; restart the app after the push.
 
-- **Model is not bundled.** The Gemma 4 `.litertlm` weights (~2.5–3 GB) will be downloaded into the app's external files dir on first run. Don't try to ship them in the APK.
-- **Two Gemma 4 caveats need verification at coding time** (research found them; not yet confirmed against live docs): the exact `tasks-genai` artifact version that ships Gemma 4 audio support, and the `.litertlm` model file name on HuggingFace `litert-community`. If Gemma 4 audio isn't available yet on the day Phase 1 starts, fall back to Gemma 3n E4B — same runtime, same API surface.
-- **`Message.imageUri`** is a vestigial field from the old vision plan; safe to leave for now, can drop later if no tool ever passes it.
-- The single-module Gradle setup, Hilt + Room + Compose stack, and Material 3 theme are all reusable. Don't restructure them without a reason.
+## Measuring battery
+
+Wireless adb (not USB-powered) on the device, then `dumpsys batterystats --reset`, screen off,
+wait 30 min, `dumpsys batterystats`: compare "Computed drain" and per-UID lines against a control run
+with the app force-stopped. Bluetooth wearables add noise; keep conditions identical across runs.
+
+## Known sharp edges
+
+- Room conversation history is persisted but never read back by the UI.
+- Obsidian access needs `MANAGE_EXTERNAL_STORAGE` (sideload only; blocks Play). SAF would fix it.
+
+## Testing
+
+JVM unit tests in `app/src/test/`. No Robolectric; Android-bound classes are mocked. Extract pure
+logic that deserves tests (see `SilenceTracker`, `SpeechSegmenter`, `RouterCall`). CI
+(`.github/workflows/build.yml`) builds debug, runs unit tests and uploads the APK.

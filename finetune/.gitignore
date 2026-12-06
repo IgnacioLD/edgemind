@@ -1,0 +1,8 @@
+.venv/
+out/
+runs/
+__pycache__/
+.venv-export/
+data/
+*.log
+data-v2/
