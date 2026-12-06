@@ -94,10 +94,7 @@ with the app force-stopped. Bluetooth wearables add noise; keep conditions ident
 ## Known sharp edges
 
 - Room conversation history is persisted but never read back by the UI.
-- When the router fails to load, the status still says ready and the error banner shows the raw
-  English engine trace.
 - Obsidian access needs `MANAGE_EXTERNAL_STORAGE` (sideload only; blocks Play). SAF would fix it.
-- App icon is a placeholder (`@android:drawable/ic_dialog_info`).
 
 ## Testing
 

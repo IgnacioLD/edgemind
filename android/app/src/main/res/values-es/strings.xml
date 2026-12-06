@@ -91,13 +91,14 @@
     <string name="ui_settings">Ajustes</string>
     <string name="ui_on_device">En el dispositivo</string>
     <string name="ui_welcome_title">¿En qué puedo ayudarte?</string>
-    <string name="ui_welcome_body">Escribe una petición o mantén pulsado el micrófono. Todo se ejecuta en este dispositivo.</string>
+    <string name="ui_welcome_body">Escribe una petición o mantén pulsado el micrófono. Tu voz se procesa en este dispositivo.</string>
     <string name="ui_examples">EJEMPLOS</string>
     <string name="ui_gate_title">Modelos de voz</string>
     <string name="ui_gate_body">Nico necesita descargar sus modelos de voz para funcionar. Se recomienda wifi.</string>
     <string name="ui_download">Descargar</string>
     <string name="ui_cancel">Cancelar</string>
     <string name="ui_retry">Reintentar</string>
+    <string name="ui_model_load_failed">No se pudo cargar el modelo de órdenes. Reinténtalo y, si sigue fallando, vuelve a instalar el modelo.</string>
     <string name="ui_loading_models">Cargando modelos…</string>
     <string name="ui_loading_models_body">La primera vez tarda unos segundos.</string>
     <string name="ui_ask_hint">Escribe una petición…</string>

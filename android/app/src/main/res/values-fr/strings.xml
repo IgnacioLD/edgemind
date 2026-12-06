@@ -84,13 +84,14 @@
     <string name="ui_settings">Réglages</string>
     <string name="ui_on_device">Sur l\'appareil</string>
     <string name="ui_welcome_title">Comment puis-je t\'aider ?</string>
-    <string name="ui_welcome_body">Écris une demande ou maintiens le micro. Tout s\'exécute sur cet appareil.</string>
+    <string name="ui_welcome_body">Écris une demande ou maintiens le micro. Ta voix est traitée sur cet appareil.</string>
     <string name="ui_examples">EXEMPLES</string>
     <string name="ui_gate_title">Modèles vocaux</string>
     <string name="ui_gate_body">Nico doit télécharger ses modèles vocaux pour fonctionner. Wi-Fi recommandé.</string>
     <string name="ui_download">Télécharger</string>
     <string name="ui_cancel">Annuler</string>
     <string name="ui_retry">Réessayer</string>
+    <string name="ui_model_load_failed">Impossible de charger le modèle de commandes. Réessaie, puis réinstalle le modèle si l\'erreur persiste.</string>
     <string name="ui_loading_models">Chargement des modèles…</string>
     <string name="ui_loading_models_body">Cela prend quelques secondes la première fois.</string>
     <string name="ui_ask_hint">Écris une demande…</string>

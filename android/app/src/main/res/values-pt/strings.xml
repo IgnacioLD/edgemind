@@ -84,13 +84,14 @@
     <string name="ui_settings">Definições</string>
     <string name="ui_on_device">No dispositivo</string>
     <string name="ui_welcome_title">Como posso ajudar?</string>
-    <string name="ui_welcome_body">Escreve um pedido ou mantém o microfone premido. Tudo é executado neste dispositivo.</string>
+    <string name="ui_welcome_body">Escreve um pedido ou mantém o microfone premido. A tua voz é processada neste dispositivo.</string>
     <string name="ui_examples">EXEMPLOS</string>
     <string name="ui_gate_title">Modelos de voz</string>
     <string name="ui_gate_body">O Nico precisa de transferir os modelos de voz para funcionar. Recomenda-se Wi-Fi.</string>
     <string name="ui_download">Transferir</string>
     <string name="ui_cancel">Cancelar</string>
     <string name="ui_retry">Tentar de novo</string>
+    <string name="ui_model_load_failed">Não foi possível carregar o modelo de comandos. Tenta de novo e, se continuar a falhar, reinstala o modelo.</string>
     <string name="ui_loading_models">A carregar modelos…</string>
     <string name="ui_loading_models_body">Da primeira vez demora alguns segundos.</string>
     <string name="ui_ask_hint">Escreve um pedido…</string>

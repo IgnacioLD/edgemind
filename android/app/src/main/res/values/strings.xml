@@ -93,13 +93,14 @@
     <string name="ui_settings">Settings</string>
     <string name="ui_on_device">On-device</string>
     <string name="ui_welcome_title">How can I help?</string>
-    <string name="ui_welcome_body">Type a request or hold the microphone. Everything runs on this device.</string>
+    <string name="ui_welcome_body">Type a request or hold the microphone. Your voice is processed on this device.</string>
     <string name="ui_examples">EXAMPLES</string>
     <string name="ui_gate_title">Voice models</string>
     <string name="ui_gate_body">Nico needs to download its voice models before it can work. Wi-Fi recommended.</string>
     <string name="ui_download">Download</string>
     <string name="ui_cancel">Cancel</string>
     <string name="ui_retry">Retry</string>
+    <string name="ui_model_load_failed">The command model could not be loaded. Retry, or reinstall the model if it keeps failing.</string>
     <string name="ui_loading_models">Loading models…</string>
     <string name="ui_loading_models_body">This takes a few seconds the first time.</string>
     <string name="ui_ask_hint">Type a request…</string>

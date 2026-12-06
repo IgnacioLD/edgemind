@@ -84,13 +84,14 @@
     <string name="ui_settings">Impostazioni</string>
     <string name="ui_on_device">Sul dispositivo</string>
     <string name="ui_welcome_title">Come posso aiutarti?</string>
-    <string name="ui_welcome_body">Scrivi una richiesta o tieni premuto il microfono. Tutto viene eseguito su questo dispositivo.</string>
+    <string name="ui_welcome_body">Scrivi una richiesta o tieni premuto il microfono. La tua voce viene elaborata su questo dispositivo.</string>
     <string name="ui_examples">ESEMPI</string>
     <string name="ui_gate_title">Modelli vocali</string>
     <string name="ui_gate_body">Nico deve scaricare i modelli vocali per funzionare. Wi-Fi consigliato.</string>
     <string name="ui_download">Scarica</string>
     <string name="ui_cancel">Annulla</string>
     <string name="ui_retry">Riprova</string>
+    <string name="ui_model_load_failed">Impossibile caricare il modello dei comandi. Riprova e, se continua a non funzionare, reinstalla il modello.</string>
     <string name="ui_loading_models">Caricamento dei modelli…</string>
     <string name="ui_loading_models_body">La prima volta richiede qualche secondo.</string>
     <string name="ui_ask_hint">Scrivi una richiesta…</string>

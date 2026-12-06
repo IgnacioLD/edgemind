@@ -86,6 +86,7 @@ import com.nico.assistant.presentation.common.theme.StatusReady
 @Composable
 fun SettingsSheet(
     modelStatus: ModelStatus,
+    loadFailed: Boolean,
     activeBackend: String,
     obsidianToolsEnabled: Boolean,
     onObsidianToolsChange: (Boolean) -> Unit,
@@ -145,8 +146,8 @@ fun SettingsSheet(
                 StatusRow(
                     icon = Icons.Outlined.Memory,
                     title = stringResource(R.string.ui_models),
-                    subtitle = modelStatusSubtitle(modelStatus, activeBackend),
-                    pill = modelStatusPill(modelStatus),
+                    subtitle = if (loadFailed) stringResource(R.string.ui_model_load_failed) else modelStatusSubtitle(modelStatus, activeBackend),
+                    pill = if (loadFailed) StatusPill.Failed else modelStatusPill(modelStatus),
                 )
             }
 

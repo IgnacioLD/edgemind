@@ -78,10 +78,10 @@ class ChatViewModel @Inject constructor(
             _uiState.update { it.copy(isPreparing = true) }
             try {
                 gemma.preload()
-                _uiState.update { it.copy(activeBackend = gemma.activeBackend()) }
+                _uiState.update { it.copy(activeBackend = gemma.activeBackend(), loadFailed = false) }
             } catch (e: Exception) {
                 Timber.e(e, "Model preload failed")
-                _uiState.update { it.copy(error = "Failed to load model: ${e.message}") }
+                _uiState.update { it.copy(loadFailed = true) }
             } finally {
                 _uiState.update { it.copy(isPreparing = false) }
             }
@@ -310,14 +310,17 @@ class ChatViewModel @Inject constructor(
             }
             try {
                 gemma.preload()
+                _uiState.update { it.copy(loadFailed = false) }
             } catch (e: Exception) {
                 Timber.e(e, "Reset failed")
-                _uiState.update { it.copy(error = "Failed to reset: ${e.message}") }
+                _uiState.update { it.copy(loadFailed = true) }
             } finally {
                 _uiState.update { it.copy(isPreparing = false) }
             }
         }
     }
+
+    fun retryLoad() = preloadModel()
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
@@ -369,7 +372,8 @@ data class ChatUiState(
     val isPreparing: Boolean = false,
     val error: String? = null,
     val modelStatus: ModelStatus = ModelStatus.Missing,
-    // The backend Gemma 4 actually loaded on (e.g. "gpu", "cpu"). "uninit" until preload
-    // succeeds. Surfaced in the Settings sheet so the user can see whether GPU is being used.
+    // The files are present but the router would not load (corrupt or incomplete file).
+    val loadFailed: Boolean = false,
+    // The backend the router loaded on. "uninit" until preload succeeds.
     val activeBackend: String = "uninit",
 )

@@ -84,13 +84,14 @@
     <string name="ui_settings">Einstellungen</string>
     <string name="ui_on_device">Auf dem Gerät</string>
     <string name="ui_welcome_title">Wie kann ich helfen?</string>
-    <string name="ui_welcome_body">Gib eine Anfrage ein oder halte das Mikrofon gedrückt. Alles läuft auf diesem Gerät.</string>
+    <string name="ui_welcome_body">Gib eine Anfrage ein oder halte das Mikrofon gedrückt. Deine Stimme wird auf diesem Gerät verarbeitet.</string>
     <string name="ui_examples">BEISPIELE</string>
     <string name="ui_gate_title">Sprachmodelle</string>
     <string name="ui_gate_body">Nico muss seine Sprachmodelle herunterladen, um zu funktionieren. WLAN empfohlen.</string>
     <string name="ui_download">Herunterladen</string>
     <string name="ui_cancel">Abbrechen</string>
     <string name="ui_retry">Erneut versuchen</string>
+    <string name="ui_model_load_failed">Das Befehlsmodell konnte nicht geladen werden. Versuch es erneut und installiere das Modell neu, wenn der Fehler bleibt.</string>
     <string name="ui_loading_models">Modelle werden geladen…</string>
     <string name="ui_loading_models_body">Beim ersten Mal dauert das ein paar Sekunden.</string>
     <string name="ui_ask_hint">Anfrage eingeben…</string>

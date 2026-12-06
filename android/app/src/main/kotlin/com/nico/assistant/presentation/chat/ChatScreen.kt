@@ -48,7 +48,11 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +79,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -145,6 +150,7 @@ fun ChatScreen(
         topBar = {
             EdgeTopBar(
                 modelStatus = uiState.modelStatus,
+                loadFailed = uiState.loadFailed,
                 isPreparing = uiState.isPreparing,
                 isLoading = uiState.isLoading,
                 onNewConversation = viewModel::newConversation,
@@ -167,6 +173,7 @@ fun ChatScreen(
         if (settingsOpen) {
             SettingsSheet(
                 modelStatus = uiState.modelStatus,
+                loadFailed = uiState.loadFailed,
                 activeBackend = uiState.activeBackend,
                 obsidianToolsEnabled = obsidianToolsEnabled,
                 onObsidianToolsChange = viewModel::setObsidianToolsEnabled,
@@ -191,8 +198,13 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            uiState.error?.let { error ->
-                ErrorBanner(message = error, onDismiss = { viewModel.clearError() })
+            when {
+                uiState.error != null -> ErrorBanner(message = uiState.error!!, onDismiss = { viewModel.clearError() })
+                uiState.loadFailed -> ErrorBanner(
+                    message = stringResource(R.string.ui_model_load_failed),
+                    actionLabel = stringResource(R.string.ui_retry),
+                    onDismiss = viewModel::retryLoad,
+                )
             }
 
             when (val status = uiState.modelStatus) {
@@ -231,13 +243,14 @@ fun ChatScreen(
 @Composable
 private fun EdgeTopBar(
     modelStatus: ModelStatus,
+    loadFailed: Boolean,
     isPreparing: Boolean,
     isLoading: Boolean,
     onNewConversation: () -> Unit,
     onSettingsClick: () -> Unit,
 ) {
     val statusColor = when {
-        modelStatus is ModelStatus.Failed -> StatusError
+        modelStatus is ModelStatus.Failed || loadFailed && !isPreparing -> StatusError
         modelStatus is ModelStatus.Downloading || isPreparing -> StatusPreparing
         modelStatus == ModelStatus.Ready -> StatusReady
         else -> StatusMuted
@@ -246,6 +259,7 @@ private fun EdgeTopBar(
         modelStatus is ModelStatus.Failed -> stringResource(R.string.ui_status_error)
         modelStatus is ModelStatus.Downloading -> stringResource(R.string.ui_status_downloading)
         isPreparing -> stringResource(R.string.ui_status_preparing)
+        loadFailed -> stringResource(R.string.ui_status_error)
         isLoading -> stringResource(R.string.ui_status_thinking)
         modelStatus == ModelStatus.Ready -> stringResource(R.string.ui_status_ready)
         else -> stringResource(R.string.ui_status_idle)
@@ -421,31 +435,37 @@ private fun WelcomeEmptyState(
         // Localized suggestion chips. Strings live in res/values/strings.xml (English) and
         // res/values-es/strings.xml (Spanish); each chip showcases a registered tool.
         val suggestions = listOf(
-            stringResource(R.string.suggestion_timer),
-            stringResource(R.string.suggestion_calendar),
-            stringResource(R.string.suggestion_alarm),
-            stringResource(R.string.suggestion_now_playing),
+            Icons.Outlined.Timer to stringResource(R.string.suggestion_timer),
+            Icons.Outlined.CalendarToday to stringResource(R.string.suggestion_calendar),
+            Icons.Outlined.Alarm to stringResource(R.string.suggestion_alarm),
+            Icons.Outlined.MusicNote to stringResource(R.string.suggestion_now_playing),
         )
-        suggestions.forEach { prompt ->
-            SuggestionChip(text = prompt, onClick = { onSuggestionClick(prompt) })
+        suggestions.forEach { (icon, prompt) ->
+            SuggestionChip(icon = icon, text = prompt, onClick = { onSuggestionClick(prompt) })
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-private fun SuggestionChip(text: String, onClick: () -> Unit) {
-    Box(
+private fun SuggestionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(8.dp),
-            )
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(14.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
@@ -894,6 +914,7 @@ private fun TypingDot(delayMs: Int) {
 private fun ErrorBanner(
     message: String,
     onDismiss: () -> Unit,
+    actionLabel: String = stringResource(R.string.ui_close),
 ) {
     Row(
         modifier = Modifier
@@ -913,6 +934,6 @@ private fun ErrorBanner(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_close)) }
+        TextButton(onClick = onDismiss) { Text(actionLabel) }
     }
 }
