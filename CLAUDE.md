@@ -54,7 +54,9 @@ sets the reply language with `AppLanguage.follow`) â†’ `RouterModel.generate` â†
   `finetune/train.py` `render`), or accuracy collapses.
 - Anything that is not a call goes to `answer_web` with the raw utterance.
 - `generationLock` serializes turns across chat, overlay, wake word and benchmark.
-- Current bundle `multi-v3` fails the `eval.py` gates (tool 90-95% on transcribed speech).
+- Current bundle `multi-v3` fails the `eval.py` gates: on transcribed speech tool 94-97%, call
+  78-91%, false actions up to 5%; on MASSIVE tool 90-95%, mostly play_music/set_alarm sent to
+  answer_web. Logs in `finetune/runs/eval-v3-*.log`.
 
 ## Voice (`presentation/voice/`, `data/local/`)
 

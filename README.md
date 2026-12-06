@@ -53,7 +53,7 @@ Nico registers as a `VoiceInteractionService`, so it can be set as the default a
 
 ### Accuracy
 
-The current router (`multi-v3`) does not yet pass its own eval gates (`finetune/eval.py`: right tool >= 97%, right call >= 92%). On held-out transcribed speech it picks the right tool 90-95% of the time depending on the language; on human-written MASSIVE requests, 94-97%, with fully correct arguments 78-91%. Expect some misheard or misrouted requests.
+The current router (`multi-v3`) does not yet pass its own eval gates (`finetune/eval.py`: right tool >= 97%, right call >= 92%, an action fired on a non-tool request <= 1%). On held-out transcribed speech it picks the right tool 94-97% of the time depending on the language, gets the whole call right 78-91% of the time, and fires an action on up to 5% of requests that should have gone to the web answer. On human-written MASSIVE requests it picks the right tool 90-95% of the time; most misses are music and alarm requests sent to the web answer. Expect some misheard or misrouted requests.
 
 ## Privacy
 
