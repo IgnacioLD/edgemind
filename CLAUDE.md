@@ -62,8 +62,11 @@ sets the reply language with `AppLanguage.follow`) → `RouterModel.generate` �
 - Overlay (`NicoVoiceInteractionSession`): first turn plus up to 3 follow-ups, closes on silence.
 - `WakeWordService`: foreground mic service. Energy gate → Silero VAD → `SpeechSegmenter` →
   Parakeet on the first 3 s → `wakeCommand`. Holds a partial wake lock while enabled.
-  **Battery:** measured on a Galaxy S22, screen off, 30 min: 131 mAh with it on vs 77.5 mAh with
-  Nico stopped (+~3%/h), CPU never suspends, and it transcribes nearby conversations. Off by default.
+  **Battery** (Galaxy S22, screen off, 30 min runs): Nico stopped 77.5 mAh; microphone open with the
+  wake lock but no models 94.4 mAh (~+1%/h, the floor any always-on listener pays); full wake word
+  131 mAh (~+3%/h), but that run had people talking and a Bluetooth spike, so the models' share is
+  somewhere between ~0 and ~2%/h depending on how much speech is around. The CPU never suspends and
+  Parakeet transcribes nearby conversations. Off by default.
 - `AndroidTtsEngine` initializes lazily; init failure or a 5 s timeout marks TTS unavailable and
   releases waiters. Never make a caller hang on TTS.
 
