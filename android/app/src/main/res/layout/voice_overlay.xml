@@ -51,7 +51,7 @@
         android:layout_width="72dp"
         android:layout_height="72dp"
         android:background="@drawable/voice_mic_bg"
-        android:src="@android:drawable/ic_btn_speak_now"
+        android:src="@drawable/ic_mic"
         android:scaleType="centerInside"
         android:tint="@color/edge_on_primary"
         android:contentDescription="@string/ui_stop" />

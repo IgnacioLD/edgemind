@@ -2,6 +2,7 @@
 <resources>
     <!-- Mirrors presentation/common/theme/Color.kt for the window background and the voice overlay. -->
     <color name="edge_background">#0E0F11</color>
+    <color name="ic_launcher_background">#15171A</color>
     <color name="edge_surface">#15171A</color>
     <color name="edge_surface_variant">#1E2125</color>
     <color name="edge_on_surface">#ECEDEE</color>

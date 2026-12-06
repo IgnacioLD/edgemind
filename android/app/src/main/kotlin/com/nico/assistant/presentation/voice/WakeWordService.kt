@@ -197,7 +197,7 @@ class WakeWordService : Service() {
             NotificationChannel(CHANNEL, lang.text(R.string.wake_channel), NotificationManager.IMPORTANCE_LOW),
         )
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_stat_nico)
             .setContentTitle(lang.text(R.string.wake_listening))
             .setOngoing(true)
             .setContentIntent(

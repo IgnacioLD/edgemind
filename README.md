@@ -107,7 +107,6 @@ wakeword/   work in progress: a dedicated "Nico" wake word model
 - **The wake word costs battery.** It keeps the microphone open and the CPU awake: measured on a Galaxy S22 with the screen off, about **+3% battery per hour**. It's off by default. A small dedicated wake word model ([`wakeword/`](wakeword)) is in progress to try to reduce this.
 - **No dialogue memory.** Each request is routed on its own, so follow-ups like "and tomorrow?" aren't understood.
 - **Obsidian needs `MANAGE_EXTERNAL_STORAGE`**, fine for sideloaded builds but a blocker for the Play Store.
-- **The app icon is a placeholder.**
 
 ## Contributing
 
