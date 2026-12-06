@@ -47,6 +47,19 @@ def voices(lang):
     return out
 
 
+def recase(value, heard):
+    """The span of `heard` that spells `value`, as the recognizer wrote it ("José", not "josé"), or
+    None. A label in another case than the transcript makes the model rewrite the name while
+    copying it, and it garbles it ("joé"); copying it verbatim is what it does well."""
+    words = heard.split()
+    n = len(value.split())
+    for i in range(len(words) - n + 1):
+        span = " ".join(words[i:i + n]).strip(".,;:!?¿¡\"'«»")
+        if fold(span) == fold(value):
+            return span
+    return None
+
+
 def hear(recognizer, voice, text, rng):
     audio = voice.generate(text, sid=rng.randrange(voice.num_speakers), speed=rng.uniform(0.9, 1.15))
     x = np.asarray(audio.samples, dtype=np.float32)
@@ -78,6 +91,9 @@ def main():
                     dropped += 1
                     continue
                 changed += heard != typed
+                for k, v in args.items():
+                    if k in COPIED:
+                        args[k] = recase(v, heard) or v
                 row["messages"][1]["content"] = heard
                 kept.append(row)
             path = ROOT / f"data/{split}.{lang}.stt.jsonl"
@@ -87,4 +103,6 @@ def main():
 
 if __name__ == "__main__":
     assert fold("¿Tía Pilar, 60%?") == "tia pilar 60"
+    assert recase("josé", "Vale, llama a José.") == "José"
+    assert recase("tía pilar", "¿Tía Pilar, 60%?") == "Tía Pilar"
     main()

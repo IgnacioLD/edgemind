@@ -48,6 +48,13 @@ def parse(text):
     return (m[1], args) if i < len(text) else None
 
 
+def same(got, want):
+    """Arguments match ignoring case and surrounding spaces in strings, as the app compares them
+    (contacts, apps and music are matched case-insensitively)."""
+    norm = lambda a: {k: v.strip().lower() if isinstance(v, str) else v for k, v in a.items()}  # noqa: E731
+    return norm(got) == norm(want)
+
+
 def predict(engine, row):
     system, user = row["messages"][0]["content"], row["messages"][1]["content"]
     if row["toolset"] == "obsidian":
@@ -94,17 +101,17 @@ def main():
             total += 1
             n["tool"] += name == want["name"]
             # tool_only: a human-written request whose arguments are not labelled.
-            n["call"] += name == want["name"] and (row.get("tool_only") or got == want["arguments"])
+            n["call"] += name == want["name"] and (row.get("tool_only") or same(got, want["arguments"]))
             if want["name"] == "answer_web":
                 n["negatives"] += 1
                 n["false_action"] += name not in ("answer_web", "<no call>")
             if ".ctx." in row.get("template_id", ""):
                 kind = row["template_id"].split(".")[2]
                 ctx[kind] += 1
-                ctx_ok[kind] += name == want["name"] and got == want["arguments"]
+                ctx_ok[kind] += name == want["name"] and same(got, want["arguments"])
             if name != want["name"]:
                 confusions[f"{want['name']} -> {name}"] += 1
-            elif not row.get("tool_only") and got != want["arguments"] and len(wrong_args) < 5:
+            elif not row.get("tool_only") and not same(got, want["arguments"]) and len(wrong_args) < 5:
                 wrong_args.append(f"{row['messages'][1]['content']!r}: want {want['arguments']} got {got}")
         score = {
             "tool": 100 * n["tool"] / len(rows),
