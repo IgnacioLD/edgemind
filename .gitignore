@@ -1,7 +1,13 @@
-# Model files (never commit — Gemma 4 weights download at runtime)
+# Model files (never commit: downloaded at runtime or pushed over adb)
 *.litertlm
 *.onnx
 *.onnx_data
+
+# Wake word training: vendored repos, environment, voices and generated audio
+wakeword/.venv/
+wakeword/vendor/
+wakeword/voices/
+wakeword/data/
 
 # Python virtual environment
 ml/venv/

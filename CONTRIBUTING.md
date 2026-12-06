@@ -24,38 +24,16 @@ GitHub Actions runs `assembleDebug` and the unit tests on every PR. Get those gr
 
 ## Adding a new tool
 
-Tools are how Gemma 4 acts on the device. Each one is a Kotlin function annotated with `@Tool` / `@ToolParam`, registered into a Hilt-bound `Set<ToolProvider>` via `di/ToolModule.kt`, and dispatched natively by LiteRT-LM.
+The router is a fine-tuned model that has memorised Nico's tool set, so a new tool means new training data and a retrained router, not just new code. `search_maps` (commit `46d622f`) is a complete example.
 
-The recipe:
+1. **Declare it** in `finetune/tools.json`, the single source of truth for tool names and arguments. Keep arguments to spans copied from the utterance or small enums; do arithmetic in code, not in the model.
+2. **Write training templates** for it in every language under `finetune/gen/locales/` (`en`, `es`, `pt`, `fr`, `de`, `it`), and any slot values it needs. Every 5th template and slot value is held out for eval automatically.
+3. **Implement it** as a method in a class under `android/app/src/main/kotlin/com/nico/assistant/data/tool/`. It returns the sentence Nico says, from `strings.xml` in all six languages. Never throw: return a spoken sentence on failure.
+4. **Wire it** into the `handlers` map in `ToolDispatcher.kt`. `ToolDispatcherTest` fails if the dispatcher and `tools.json` drift apart.
+5. **Retrain, export and evaluate** the router from `finetune/` (`gen/build.py`, `train.py`, `export.sh`, `eval.py`). `eval.py` scores the exported `.litertlm` exactly as the phone runs it and enforces per-language gates.
+6. **Declare any permission** in `AndroidManifest.xml` and request it at runtime when needed.
 
-1. **Write the tool class** under `data/tool/`. Group related actions in a single class — see `MusicTools.kt` as a reference. Each method becomes one tool exposed to the model:
-   ```kotlin
-   @Singleton
-   class WeatherTools @Inject constructor(
-       @ApplicationContext private val context: Context,
-   ) : ToolSet {
-       @Tool(description = "Returns the current weather for a city. Pass ONLY the city name as `city`.")
-       fun getWeather(
-           @ToolParam(description = "Name of the city, e.g. 'Madrid'") city: String,
-       ): String {
-           // ... implementation that returns a short, model-readable string
-           return "Weather lookup is not implemented yet."
-       }
-   }
-   ```
-2. **Register the tool** in `di/ToolModule.kt` with a `@Provides @Singleton @IntoSet` provider:
-   ```kotlin
-   @Provides @Singleton @IntoSet
-   fun provideWeatherToolsProvider(tools: WeatherTools): ToolProvider = tool(tools)
-   ```
-3. **Declare any required permission** in `AndroidManifest.xml` and request it at runtime if it's a runtime-permission category (location, calendar, contacts, etc.).
-4. **Update the system prompt** in `Gemma4ModelWrapper.systemInstruction()` only if the model needs guidance about *when* to call the tool — most tools are self-explanatory from the `@Tool` description alone.
-5. **Test it manually.** The tool description is the model's only context; if the LLM can't pick the right tool from the `description`, refine it. Logs flow through Timber:
-   ```bash
-   adb logcat | grep -i "nico\|gemma\|TOOL "
-   ```
-
-Keep tool methods **idempotent and defensive**. Return a short string the model can verbalise back to the user. Do not throw — handle errors and return a string explaining the failure ("Calendar permission is not granted; ask the user to enable it.").
+Do not add a tool whose only effect is opening a chooser the user must then drive.
 
 ## Code style
 
@@ -63,7 +41,7 @@ Keep tool methods **idempotent and defensive**. Return a short string the model 
 - **Compose** for any UI. No XML layouts for new screens (`res/layout/` only contains the system-assistant overlay shell).
 - **Hilt** for DI. New singletons go through `@Inject` constructors and are scoped at `SingletonComponent` unless they are explicitly per-ViewModel.
 - **Timber** for logging. No `println`, no `Log.d` directly.
-- **No comments that restate the code.** Comments should explain *why* a non-obvious decision was made, not what the code does. Match the existing tone in `Gemma4ModelWrapper.kt` for reference.
+- **No comments that restate the code.** Comments should explain *why* a non-obvious decision was made, not what the code does. Match the existing tone in `RouterModel.kt` for reference.
 - **No new dependencies** without justification in the PR description. Nico's dependency list is intentionally small.
 
 ## Reporting bugs
@@ -73,10 +51,9 @@ File issues on GitHub. Useful bug reports include:
 - **Phone model** (e.g. "Samsung Galaxy S22").
 - **Android version** (Settings → About phone → Android version).
 - **Nico version** (read `versionName` from the app, or from `app/build.gradle.kts`).
-- **Backend** the model loaded on — grep the logcat for `Gemma 4 ready on` and you'll see `gpu` or `cpu`.
 - **Steps to reproduce.** What did you say or type? What happened? What did you expect?
-- **Logcat** if relevant: `adb logcat -d | grep -i "nico\|gemma\|mediapipe" > nico.log` and attach.
-- **Whether the model finished downloading** (~2.5 GB; first-launch failures often turn out to be partial downloads).
+- **Logcat** if relevant: `adb logcat -d | grep -iE "nico|router|litert|SpeechToText" > nico.log` and attach.
+- **Whether the models finished downloading** (Settings shows the model status).
 
 For security-relevant issues, please open a private security advisory on GitHub instead of a public issue.
 

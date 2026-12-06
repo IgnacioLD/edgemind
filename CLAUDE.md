@@ -1,20 +1,23 @@
 # CLAUDE.md
 
-Guidance for agents working in this repo. Keep it accurate: it drifted badly once already.
+Guidance for agents working in this repo. Keep it accurate: it has drifted badly twice already
+(it described a Gemma 4 E2B conversation long after that was replaced).
 
 ## What this project is
 
-Nico is a private, on-device Google Assistant alternative for Android. The user triggers the
-assistant (push-to-talk in the app, or the system assist gesture), speaks, and Gemma 4 E2B running
-locally either answers or calls a tool (timer, alarm, calendar, contacts, music, flashlight,
-volume, app launch, web search, Obsidian notes). No cloud, no telemetry, one outbound request ever
-(the model download).
-
-The app is fully implemented. There is no "Phase 0 stub" any more; do not re-add one.
+Nico is an on-device voice assistant for Android. A request is typed, held-to-talk in the app, said
+through the system assist gesture, or said after "Nico" (opt-in wake word). Three local models
+handle it: Parakeet TDT v3 (speech-to-text) → a fine-tuned FunctionGemma 270M router (one tool call
+per utterance) → a Piper voice (speech). Six languages: en, es, pt, fr, de, it. Outbound network:
+model downloads, and Wikipedia for `answer_web` while web answers are enabled.
 
 ## Repository layout
 
-- `android/` — the entire app. Single Gradle module (`:app`), package `com.nico.assistant`.
+- `android/` - the app. Single Gradle module (`:app`), package `com.nico.assistant`.
+- `finetune/` - the router: `tools.json` (source of truth for tools), `gen/` (six-language data
+  generator), `train.py`, `export.sh` (to `.litertlm`), `eval.py` (scores the exported bundle the
+  way the phone runs it, with per-language gates).
+- `wakeword/` - in progress: a microWakeWord model for "Nico" (data and vendored repos gitignored).
 
 ## Commands
 
@@ -25,88 +28,79 @@ From `android/`:
 ./gradlew test
 ./gradlew :app:testDebugUnitTest --tests "com.nico.assistant.data.local.SilenceTrackerTest"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb logcat | grep -iE "nico|gemma|litert"
+adb logcat | grep -iE "nico|router|SpeechToText|WakeWord|TOOL "
 ```
 
-Toolchain: **JDK 21**, Kotlin 2.2.21, AGP 8.7.3, Gradle 8.9, compileSdk 35, targetSdk 34,
-minSdk 26, `arm64-v8a` only. Hilt uses `kapt`. If the host's `JAVA_HOME` points at a non-21 JDK,
-point it at Android Studio's bundled JBR. JDK 25 breaks this build.
+Toolchain: **JDK 21** (JDK 25 breaks the build), Kotlin 2.4.0, AGP 8.7.3, Gradle 8.9, compileSdk 35,
+targetSdk 34, minSdk 26, `arm64-v8a` only. Hilt uses `kapt`.
 
 ## Architecture
 
-Clean-ish three layers under `app/src/main/kotlin/com/nico/assistant/`:
+Three layers under `app/src/main/kotlin/com/nico/assistant/`: `domain/` (pure Kotlin), `data/`
+(`local/` models, audio, TTS, downloads; `tool/`; `repository/`), `presentation/` (Compose + MVVM,
+onboarding, voice services), `di/`.
 
-- `domain/` — pure Kotlin: models, repository interfaces, use cases.
-- `data/` — `local/` (inference, audio, TTS, model files, Room), `repository/`, `tool/`, `system/`.
-  Hilt-injected.
-- `presentation/` — Compose + MVVM (`ChatScreen`/`ChatViewModel`), onboarding, voice services.
-- `di/` — `DatabaseModule`, `RepositoryModule`, `ToolModule`.
+A turn: `ChatViewModel` / `NicoVoiceInteractionSession` / `WakeWordService` →
+`ModelRepositoryImpl.runInference` (transcribes audio with `SpeechToText`, strips a leading "Nico",
+sets the reply language with `AppLanguage.follow`) → `RouterModel.generate` → `ToolDispatcher.run`
+→ the tool's sentence → `AndroidTtsEngine` (Piper via `PiperVoice`, platform TTS as fallback).
 
-A text/voice turn flows: `ChatViewModel` or `NicoVoiceInteractionSession` →
-`ModelRepository.runInference` → `Gemma4ModelWrapper.generate` → LiteRT-LM `Conversation` (which
-executes registered tools automatically) → streaming results back to the UI/TTS.
+## Router (`data/local/RouterModel.kt`)
 
-## Inference (`data/local/Gemma4ModelWrapper.kt`)
+- LiteRT-LM on **CPU only**: 270M bundles emit `<pad>` on the GPU backend.
+- A fresh `Conversation` per utterance, greedy sampling, no dialogue memory.
+- The prompt carries **no tool declarations**: the fine-tune memorised the tool set, which keeps a
+  request near 50 tokens. The developer text must match training exactly (`routerInstruction`,
+  `finetune/train.py` `render`), or accuracy collapses.
+- Anything that is not a call goes to `answer_web` with the raw utterance.
+- `generationLock` serializes turns across chat, overlay, wake word and benchmark.
+- Current bundle `multi-v3` fails the `eval.py` gates (tool 90-95% on transcribed speech).
 
-- `litertlm-android:0.16.1` + `litert:2.1.4`. Backend cascade GPU → CPU, chosen once at engine
-  init. NPU was investigated and dropped (`docs/NPU_INVESTIGATION.md`).
-- One `Engine` and one **persistent** `Conversation` live for the process lifetime. Rebuilding the
-  conversation re-prefills the system prompt + tool schemas, which costs minutes on CPU. Keep it.
-- `generationLock` serializes whole turns across the chat screen, voice overlay and benchmark.
-  Never call `sendMessageAsync` without it.
-- Time grounding is a per-turn `[Now: day=N month=N ...]` prefix, not part of the system prompt
-  (so the cached prefix stays stable and the model can copy day/month integers literally).
-- Audio is raw 16 kHz mono PCM 16-bit LE; it is wrapped in a WAV header before being sent because
-  the runtime sniffs by header.
-- The conversation auto-resets every 20 successful turns. Gemma 4 E2B's KV cache degrades into
-  one-token nonsense after enough context; the reset keeps the engine warm and only rebuilds
-  dialogue. `resetConversation()` does the same on demand.
-- Cancellation is special: `cancel()` aborts the native decode and cancellation keeps the
-  conversation. Other failures drop it.
-- `MAX_TOKENS = 4096` is the prompt + tool schemas + reply budget. Adding many tools or long
-  attachments can trip "Input token ids are too long"; raise it deliberately.
+## Voice (`presentation/voice/`, `data/local/`)
 
-## Voice (`presentation/voice/`)
-
-- `NicoVoiceInteractionService` is a marker; `NicoVoiceInteractionSession` is the overlay
-  (`res/layout/voice_overlay.xml`). `StubRecognitionService` exists only because the
-  voice-interaction XML requires one - Gemma ingests audio directly, no separate STT.
-- The session loops: listen → answer → reopen the mic briefly for a follow-up (up to 4 turns).
-  Silence after a reply closes it. First turn speaks an "OK" ack; follow-ups use a chime.
-- `AudioRecorder.recordUntilStop` returns `Recording(pcm, speechMs)`. VAD is RMS-based
-  (`SilenceTracker`); `speechMs == 0` means the user said nothing, not that the buffer is empty.
-- `AndroidTtsEngine` initializes lazily. Init failure or a 5 s timeout marks TTS unavailable and
-  releases waiting coroutines; every await has a 60 s ceiling. Never make a caller hang on TTS.
+- `SpeechToText`: Parakeet through sherpa-onnx, one model for all languages, 4 threads.
+- Overlay (`NicoVoiceInteractionSession`): first turn plus up to 3 follow-ups, closes on silence.
+- `WakeWordService`: foreground mic service. Energy gate → Silero VAD → `SpeechSegmenter` →
+  Parakeet on the first 3 s → `wakeCommand`. Holds a partial wake lock while enabled.
+  **Battery:** measured on a Galaxy S22, screen off, 30 min: 131 mAh with it on vs 77.5 mAh with
+  Nico stopped (+~3%/h), CPU never suspends, and it transcribes nearby conversations. Off by default.
+- `AndroidTtsEngine` initializes lazily; init failure or a 5 s timeout marks TTS unavailable and
+  releases waiters. Never make a caller hang on TTS.
 
 ## Tools
 
-Add `@Tool`/`@ToolParam` functions on a class in `data/tool/`, then add its `tool(...)` provider to
-the core list in `di/ToolModule.kt` (Obsidian is a separate provider, opt-in via `ToolPreferences`). LiteRT-LM reflects over the annotations. Tool results are short
-status strings (`ok: ...`, `matches: 1`); the system prompt tells the model to always follow a tool
-call with a natural-language reply. Do not add a tool whose only effect is opening a chooser the
-user must then drive.
+Adding one means data + retraining, not just code: `finetune/tools.json`, templates in every
+`finetune/gen/locales/*.py`, a method in `data/tool/`, an entry in `ToolDispatcher.handlers`, strings
+in all six `values*/strings.xml`, then rebuild data, train, export, eval. `ToolDispatcherTest` fails
+if the dispatcher and `tools.json` drift. See `CONTRIBUTING.md`. Do not add a tool whose only effect
+is opening a chooser the user must then drive.
 
-## Model download
+## Models on the phone
 
-`ModelFileManager` points at `litert-community/gemma-4-E2B-it-litert-lm` on HuggingFace
-(`gemma-4-E2B-it.litertlm`, ~2.5 GB). `ModelDownloader` streams it into the app's external files
-dir with HTTP Range resume; a `.ok` sentinel marks completion. The sentinel is the only integrity
-check today - there is no checksum, so a corrupted file fails at `Engine.initialize()`.
+- Downloaded by the app: Parakeet and the Piper voice for the app language, from pinned Hugging Face
+  commits in `assets/models.manifest`, verified by size and SHA-256, written as `.part` and renamed.
+- **The router has no public URL**: push `finetune/out/<run>/model.litertlm` to
+  `/sdcard/Android/data/com.nico.assistant/files/models/nico-router.litertlm`. Open the app first so
+  it creates `models/` itself: a directory made by `adb shell mkdir` belongs to the shell user and the
+  downloader then fails with EACCES. Presence is `exists()`, so the app will try to load a router that
+  is still being pushed; restart the app after the push.
+
+## Measuring battery
+
+Wireless adb (not USB-powered) on the device, then `dumpsys batterystats --reset`, screen off,
+wait 30 min, `dumpsys batterystats`: compare "Computed drain" and per-UID lines against a control run
+with the app force-stopped. Bluetooth wearables add noise; keep conditions identical across runs.
 
 ## Known sharp edges
 
-- **Room conversation history is write-only.** `ChatViewModel` creates a conversation and persists
-  messages, but never reads them back; the chat UI starts empty every launch. Either wire it up or
-  delete it.
-- UI strings are hardcoded English (only the suggestion chips live in `strings.xml`), while the
-  model replies in the user's language. Adding a language means adding `values-xx` and replacing
-  literals.
-- Obsidian note access needs `MANAGE_EXTERNAL_STORAGE` (sideload only; blocks Play). SAF would be
-  the portable fix.
+- Room conversation history is persisted but never read back by the UI.
+- When the router fails to load, the status still says ready and the error banner shows the raw
+  English engine trace.
+- Obsidian access needs `MANAGE_EXTERNAL_STORAGE` (sideload only; blocks Play). SAF would fix it.
 - App icon is a placeholder (`@android:drawable/ic_dialog_info`).
 
 ## Testing
 
-JVM unit tests live in `app/src/test/`. There is no Robolectric; Android-bound classes are mocked.
-Pure logic that deserves tests should be extracted (see `SilenceTracker`). CI
+JVM unit tests in `app/src/test/`. No Robolectric; Android-bound classes are mocked. Extract pure
+logic that deserves tests (see `SilenceTracker`, `SpeechSegmenter`, `RouterCall`). CI
 (`.github/workflows/build.yml`) builds debug, runs unit tests and uploads the APK.
