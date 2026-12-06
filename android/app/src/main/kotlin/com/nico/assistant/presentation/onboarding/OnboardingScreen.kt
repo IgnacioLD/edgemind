@@ -247,6 +247,7 @@ private fun OptionalPermissionsStep(
                     Manifest.permission.READ_CALENDAR,
                     Manifest.permission.WRITE_CALENDAR,
                     Manifest.permission.READ_CONTACTS,
+                    Manifest.permission.CALL_PHONE,
                 ),
             )
         },

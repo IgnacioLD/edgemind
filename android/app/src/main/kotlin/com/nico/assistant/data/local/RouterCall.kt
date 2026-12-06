@@ -11,6 +11,18 @@ private const val ESCAPE = "<escape>"
 
 internal fun routerInstruction(notesEnabled: Boolean): String = if (notesEnabled) DEVELOPER + NOTES_ON else DEVELOPER
 
+// A request that follows another within this window is routed with it as context, one line each:
+// "what do I have today\nand tomorrow?", or "set an alarm\nat 7" after Nico asked for the time.
+// Same format as the context rows in finetune/gen/build.py.
+internal const val CONTEXT_WINDOW_MS = 120_000L
+
+internal fun routerInput(previous: String?, previousAt: Long, prompt: String, now: Long): String {
+    val request = prompt.oneLine()
+    return if (previous != null && now - previousAt in 0..CONTEXT_WINDOW_MS) "${previous.oneLine()}\n$request" else request
+}
+
+private fun String.oneLine(): String = replace(Regex("\\s+"), " ").trim()
+
 internal data class RouterCall(val name: String, val args: Map<String, Any?>)
 
 // Reads `call:set_timer{amount:5,unit:<escape>minutes<escape>}`. Strings sit between <escape>

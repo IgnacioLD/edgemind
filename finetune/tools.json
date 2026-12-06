@@ -1,5 +1,5 @@
 {
-  "_comment": "Single source of truth for the router's tool surface. Names are snake_case as LiteRT-LM exposes the Kotlin @Tool functions. Every argument is a span copied from the utterance or a small enum; code does all arithmetic. 'obsidian' tools are declared only when the user enables them.",
+  "_comment": "Single source of truth for the router's tool surface. Names are snake_case as LiteRT-LM exposes the Kotlin @Tool functions. Every argument is a span copied from the utterance or a small enum; code does all arithmetic. 'obsidian' tools are declared only when the user enables them. A call may leave out required arguments the user did not say; the app then asks for them and routes the answer with the previous utterance as context (one line each).",
   "core": [
     {
       "type": "function",
@@ -137,6 +137,58 @@
             "day",
             "hour",
             "minute"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "set_reminder",
+        "description": "Remind the user of something, after a delay or at a time of day.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "What to remind, as spoken."
+            },
+            "amount": {
+              "type": "integer",
+              "description": "Delay: how many units."
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "minutes",
+                "hours"
+              ]
+            },
+            "day": {
+              "type": "string",
+              "enum": [
+                "today",
+                "tomorrow",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            },
+            "hour": {
+              "type": "integer",
+              "description": "Hour, 0 to 23."
+            },
+            "minute": {
+              "type": "integer",
+              "description": "Minute, 0 to 59."
+            }
+          },
+          "required": [
+            "text"
           ]
         }
       }
@@ -315,6 +367,25 @@
             "name": {
               "type": "string",
               "description": "Contact name."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "call_contact",
+        "description": "Phone a contact.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Contact name as spoken."
             }
           },
           "required": [

@@ -1,8 +1,11 @@
 package com.nico.assistant.data.tool
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import com.nico.assistant.R
@@ -17,9 +20,31 @@ class ContactsTools @Inject constructor(
     private val lang: AppLanguage,
 ) {
     fun lookupContact(name: String): String {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            return lang.text(R.string.perm_contacts)
+        if (!granted(Manifest.permission.READ_CONTACTS)) return lang.text(R.string.perm_contacts)
+        val (displayName, phones) = find(name) ?: return lang.text(R.string.tool_contact_none, name)
+        return if (phones.isEmpty()) lang.text(R.string.tool_contact_no_number, displayName)
+        else lang.text(R.string.tool_contact, displayName, phones.joinToString(", "))
+    }
+
+    fun callContact(name: String): String {
+        if (!granted(Manifest.permission.READ_CONTACTS)) return lang.text(R.string.perm_contacts)
+        if (!granted(Manifest.permission.CALL_PHONE)) return lang.text(R.string.perm_phone)
+        val (displayName, phones) = find(name) ?: return lang.text(R.string.tool_contact_none, name)
+        val number = phones.firstOrNull() ?: return lang.text(R.string.tool_contact_no_number, displayName)
+        val intent = Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            lang.text(R.string.tool_calling, displayName)
+        } catch (e: ActivityNotFoundException) {
+            lang.text(R.string.tool_failed)
         }
+    }
+
+    private fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    // The best-matching contact's name and phone numbers.
+    private fun find(name: String): Pair<String, List<String>>? {
         // Matched in Kotlin, not SQL LIKE: SQLite ignores case only for ASCII and never ignores
         // accents, so a transcribed "jose" would miss "José".
         val contacts = mutableListOf<Pair<String, String>>()
@@ -32,11 +57,8 @@ class ContactsTools @Inject constructor(
                 contacts += (c.getString(0) ?: continue) to (c.getString(1) ?: continue)
             }
         }
-        val (id, displayName) = bestMatch(contacts, name) { it.second }
-            ?: return lang.text(R.string.tool_contact_none, name)
-        val phones = phonesFor(id)
-        return if (phones.isEmpty()) lang.text(R.string.tool_contact_no_number, displayName)
-        else lang.text(R.string.tool_contact, displayName, phones.joinToString(", "))
+        val (id, displayName) = bestMatch(contacts, name) { it.second } ?: return null
+        return displayName to phonesFor(id)
     }
 
     private fun phonesFor(contactId: String): List<String> {

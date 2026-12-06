@@ -22,6 +22,15 @@
     <string name="tool_agenda_list">%1$s: %2$s.</string>
     <string name="tool_all_day">all day</string>
     <string name="tool_event_created">Added: %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_at">Reminder set: %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_in">Reminder set: %1$s, in %2$s.</string>
+    <string name="ask_time">At what time?</string>
+    <string name="ask_duration">For how long?</string>
+    <string name="ask_who_call">Who should I call?</string>
+    <string name="ask_reminder_what">What should I remind you of?</string>
+    <string name="ask_reminder_when">When should I remind you?</string>
+    <string name="perm_phone">I need phone permission to call. Open Nico to grant it.</string>
+    <string name="tool_calling">Calling %1$s.</string>
     <string name="tool_no_calendar">No calendar on this phone accepts new events.</string>
     <string name="perm_calendar">I need calendar permission. Open Nico to grant it.</string>
     <string name="perm_contacts">I need contacts permission. Open Nico to grant it.</string>
@@ -114,9 +123,9 @@
     <string name="ui_models">Models</string>
     <string name="ui_section_permissions">Permissions</string>
     <string name="ui_calendar">Calendar</string>
-    <string name="ui_calendar_sub">Read your agenda and add events</string>
+    <string name="ui_calendar_sub">Read your agenda, add events and reminders</string>
     <string name="ui_contacts">Contacts</string>
-    <string name="ui_contacts_sub">Look up phone numbers</string>
+    <string name="ui_contacts_sub">Look up numbers and call</string>
     <string name="ui_music">Music control</string>
     <string name="ui_music_sub">Notification access, to see what is playing</string>
     <string name="ui_assistant">Default assistant</string>
@@ -161,6 +170,6 @@
     <string name="ui_open_settings">Open settings</string>
     <string name="ui_skip">Skip</string>
     <string name="ui_cal_contacts">Calendar and contacts</string>
-    <string name="ui_cal_contacts_body">Optional. Lets Nico read or create calendar events and look up contacts when you ask. You can grant these later in Settings.</string>
+    <string name="ui_cal_contacts_body">Optional. Lets Nico read or create calendar events and reminders, look up contacts and call them when you ask. You can grant these later in Settings.</string>
     <string name="ui_grant">Grant access</string>
 </resources>

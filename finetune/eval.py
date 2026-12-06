@@ -87,6 +87,7 @@ def main():
             rows = random.Random(0).sample(rows, min(args.limit, len(rows)))
         n = Counter()
         confusions, wrong_args = Counter(), []
+        ctx, ctx_ok = Counter(), Counter()  # requests routed with the previous one, by kind
         for row in rows:
             want = row["messages"][2]["tool_calls"][0]["function"]
             name, got = predict(engine, row)
@@ -97,6 +98,10 @@ def main():
             if want["name"] == "answer_web":
                 n["negatives"] += 1
                 n["false_action"] += name not in ("answer_web", "<no call>")
+            if ".ctx." in row.get("template_id", ""):
+                kind = row["template_id"].split(".")[2]
+                ctx[kind] += 1
+                ctx_ok[kind] += name == want["name"] and got == want["arguments"]
             if name != want["name"]:
                 confusions[f"{want['name']} -> {name}"] += 1
             elif not row.get("tool_only") and got != want["arguments"] and len(wrong_args) < 5:
@@ -110,6 +115,8 @@ def main():
         failed |= not ok
         print(f"{lang}: n={len(rows)} tool={score['tool']:.1f} call={score['call']:.1f} "
               f"false_action={score['false_action']:.1f} {'PASS' if ok else 'FAIL'}")
+        if ctx:
+            print("    context: " + " ".join(f"{k}={100 * ctx_ok[k] / v:.0f}%" for k, v in sorted(ctx.items())))
         for pair, count in confusions.most_common(6):
             print(f"    {count:4d}  {pair}")
         for line in wrong_args:

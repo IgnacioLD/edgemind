@@ -13,6 +13,15 @@
     <string name="tool_agenda_list">%1$s : %2$s.</string>
     <string name="tool_all_day">toute la journée</string>
     <string name="tool_event_created">Ajouté : %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_at">Rappel créé : %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_in">Rappel créé : %1$s, dans %2$s.</string>
+    <string name="ask_time">À quelle heure ?</string>
+    <string name="ask_duration">De combien de temps ?</string>
+    <string name="ask_who_call">Qui dois-je appeler ?</string>
+    <string name="ask_reminder_what">De quoi dois-je te faire penser ?</string>
+    <string name="ask_reminder_when">Quand dois-je te le rappeler ?</string>
+    <string name="perm_phone">J\'ai besoin de l\'accès au téléphone pour appeler. Ouvre Nico pour l\'autoriser.</string>
+    <string name="tool_calling">J\'appelle %1$s.</string>
     <string name="tool_no_calendar">Aucun agenda sur ce téléphone n\'accepte de nouveaux événements.</string>
     <string name="perm_calendar">J\'ai besoin de l\'accès à l\'agenda. Ouvre Nico pour l\'autoriser.</string>
     <string name="perm_contacts">J\'ai besoin de l\'accès aux contacts. Ouvre Nico pour l\'autoriser.</string>
@@ -105,9 +114,9 @@
     <string name="ui_models">Modèles</string>
     <string name="ui_section_permissions">Autorisations</string>
     <string name="ui_calendar">Calendrier</string>
-    <string name="ui_calendar_sub">Consulter ton agenda et ajouter des événements</string>
+    <string name="ui_calendar_sub">Consulter ton agenda, ajouter des événements et des rappels</string>
     <string name="ui_contacts">Contacts</string>
-    <string name="ui_contacts_sub">Chercher des numéros de téléphone</string>
+    <string name="ui_contacts_sub">Chercher des numéros et appeler</string>
     <string name="ui_music">Contrôle de la musique</string>
     <string name="ui_music_sub">Accès aux notifications, pour savoir ce qui est joué</string>
     <string name="ui_assistant">Assistant par défaut</string>
@@ -152,6 +161,6 @@
     <string name="ui_open_settings">Ouvrir les réglages</string>
     <string name="ui_skip">Passer</string>
     <string name="ui_cal_contacts">Calendrier et contacts</string>
-    <string name="ui_cal_contacts_body">Facultatif. Permet à Nico de consulter ou créer des événements et de chercher des contacts à ta demande. Tu pourras les accorder plus tard dans les Réglages.</string>
+    <string name="ui_cal_contacts_body">Facultatif. Permet à Nico de consulter ou créer des événements et des rappels, de chercher des contacts et de les appeler à ta demande. Tu pourras les accorder plus tard dans les Réglages.</string>
     <string name="ui_grant">Autoriser l\'accès</string>
 </resources>

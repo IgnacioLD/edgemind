@@ -165,7 +165,8 @@ class WakeWordService : Service() {
                 requestUntil = 0L
                 // Close the microphone while answering so the reply is not heard as a new request.
                 rec.stop()
-                answer(request)
+                // Nico asked for something it was missing ("At what time?"): the answer needs no name.
+                if (answer(request).trimEnd().endsWith("?")) requestUntil = SystemClock.uptimeMillis() + REQUEST_WINDOW_MS
                 segmenter.reset()
                 rec.startRecording()
             }
@@ -176,19 +177,24 @@ class WakeWordService : Service() {
         }
     }
 
-    private suspend fun answer(request: String) {
+    // Returns what was said back.
+    private suspend fun answer(request: String): String {
+        var reply = ""
         runCatching {
             repository.runInference(InferenceRequest(prompt = request)).collect { result ->
                 when (result) {
-                    is InferenceResult.Success -> tts.speakReplyAndAwait(result.text)
-                    is InferenceResult.Error -> tts.speakReplyAndAwait(result.message)
-                    is InferenceResult.Loading, is InferenceResult.Streaming -> Unit
+                    is InferenceResult.Success -> reply = result.text
+                    is InferenceResult.Error -> reply = result.message
+                    is InferenceResult.Loading, is InferenceResult.Streaming -> return@collect
                 }
+                tts.speakReplyAndAwait(reply)
             }
         }.onFailure {
             Timber.e(it, "Wake word request failed")
-            tts.speakReplyAndAwait(lang.text(R.string.tool_failed))
+            reply = lang.text(R.string.tool_failed)
+            tts.speakReplyAndAwait(reply)
         }
+        return reply
     }
 
     private fun notification(): Notification {

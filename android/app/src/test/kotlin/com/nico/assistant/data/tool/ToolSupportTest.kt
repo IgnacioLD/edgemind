@@ -4,6 +4,8 @@ package com.nico.assistant.data.tool
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 class ToolSupportTest {
     @Test
@@ -29,5 +31,14 @@ class ToolSupportTest {
         assertThat(resolveDay("Monday", thursday)).isEqualTo(LocalDate.of(2027, 1, 4))
         assertThat(resolveDay("thursday", thursday)).isEqualTo(LocalDate.of(2027, 1, 7))
         assertThat(resolveDay("someday", thursday)).isNull()
+    }
+
+    @Test
+    fun `a reminder without a day is for the next time the clock shows that time`() {
+        val now = LocalDateTime.of(2026, 12, 6, 18, 0) // a Sunday
+        assertThat(reminderDate(null, LocalTime.of(21, 0), now)).isEqualTo(LocalDate.of(2026, 12, 6))
+        assertThat(reminderDate(null, LocalTime.of(9, 0), now)).isEqualTo(LocalDate.of(2026, 12, 7))
+        assertThat(reminderDate("tomorrow", LocalTime.of(9, 0), now)).isEqualTo(LocalDate.of(2026, 12, 7))
+        assertThat(reminderDate("monday", LocalTime.of(9, 0), now)).isEqualTo(LocalDate.of(2026, 12, 7))
     }
 }

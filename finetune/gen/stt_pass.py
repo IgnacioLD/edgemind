@@ -47,6 +47,17 @@ def voices(lang):
     return out
 
 
+def hear(recognizer, voice, text, rng):
+    audio = voice.generate(text, sid=rng.randrange(voice.num_speakers), speed=rng.uniform(0.9, 1.15))
+    x = np.asarray(audio.samples, dtype=np.float32)
+    n = int(len(x) * 16000 / audio.sample_rate)
+    x = np.interp(np.linspace(0, len(x), n, endpoint=False), np.arange(len(x)), x).astype(np.float32)
+    stream = recognizer.create_stream()
+    stream.accept_waveform(16000, x)
+    recognizer.decode_stream(stream)
+    return stream.result.text.strip()
+
+
 def main():
     recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
         *(str(PARAKEET / f) for f in ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")),
@@ -59,15 +70,9 @@ def main():
             for line in open(ROOT / f"data/{split}.{lang}.jsonl"):
                 row = json.loads(line)
                 typed = row["messages"][1]["content"]
-                voice = rng.choice(speakers)
-                audio = voice.generate(typed, sid=rng.randrange(voice.num_speakers), speed=rng.uniform(0.9, 1.15))
-                x = np.asarray(audio.samples, dtype=np.float32)
-                n = int(len(x) * 16000 / audio.sample_rate)
-                x = np.interp(np.linspace(0, len(x), n, endpoint=False), np.arange(len(x)), x).astype(np.float32)
-                stream = recognizer.create_stream()
-                stream.accept_waveform(16000, x)
-                recognizer.decode_stream(stream)
-                heard = stream.result.text.strip()
+                # A request with context is "previous\nnew": two utterances, each heard on its own.
+                lines = [hear(recognizer, rng.choice(speakers), line, rng) for line in typed.split("\n")]
+                heard = "\n".join(lines) if all(lines) else ""
                 args = row["messages"][2]["tool_calls"][0]["function"]["arguments"]
                 if not heard or any(fold(v) not in fold(heard) for k, v in args.items() if k in COPIED):
                     dropped += 1

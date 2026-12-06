@@ -13,6 +13,15 @@
     <string name="tool_agenda_list">%1$s: %2$s.</string>
     <string name="tool_all_day">tutto il giorno</string>
     <string name="tool_event_created">Aggiunto: %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_at">Promemoria impostato: %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_in">Promemoria impostato: %1$s, tra %2$s.</string>
+    <string name="ask_time">A che ora?</string>
+    <string name="ask_duration">Di quanto tempo?</string>
+    <string name="ask_who_call">Chi devo chiamare?</string>
+    <string name="ask_reminder_what">Cosa ti ricordo?</string>
+    <string name="ask_reminder_when">Quando te lo ricordo?</string>
+    <string name="perm_phone">Mi serve il permesso del telefono per chiamare. Apri Nico per concederlo.</string>
+    <string name="tool_calling">Chiamo %1$s.</string>
     <string name="tool_no_calendar">Nessun calendario su questo telefono accetta nuovi eventi.</string>
     <string name="perm_calendar">Mi serve il permesso per il calendario. Apri Nico per concederlo.</string>
     <string name="perm_contacts">Mi serve il permesso per i contatti. Apri Nico per concederlo.</string>
@@ -105,9 +114,9 @@
     <string name="ui_models">Modelli</string>
     <string name="ui_section_permissions">Autorizzazioni</string>
     <string name="ui_calendar">Calendario</string>
-    <string name="ui_calendar_sub">Consultare l\'agenda e aggiungere eventi</string>
+    <string name="ui_calendar_sub">Consultare l\'agenda, aggiungere eventi e promemoria</string>
     <string name="ui_contacts">Contatti</string>
-    <string name="ui_contacts_sub">Cercare numeri di telefono</string>
+    <string name="ui_contacts_sub">Cercare numeri e chiamare</string>
     <string name="ui_music">Controllo musica</string>
     <string name="ui_music_sub">Accesso alle notifiche, per sapere cosa è in riproduzione</string>
     <string name="ui_assistant">Assistente predefinito</string>
@@ -152,6 +161,6 @@
     <string name="ui_open_settings">Apri impostazioni</string>
     <string name="ui_skip">Salta</string>
     <string name="ui_cal_contacts">Calendario e contatti</string>
-    <string name="ui_cal_contacts_body">Facoltativo. Consente a Nico di consultare o creare eventi e cercare contatti quando lo chiedi. Puoi concederli più tardi nelle Impostazioni.</string>
+    <string name="ui_cal_contacts_body">Facoltativo. Consente a Nico di consultare o creare eventi e promemoria, cercare contatti e chiamarli quando lo chiedi. Puoi concederli più tardi nelle Impostazioni.</string>
     <string name="ui_grant">Consenti accesso</string>
 </resources>

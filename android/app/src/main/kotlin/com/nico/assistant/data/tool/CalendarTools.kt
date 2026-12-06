@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -83,6 +84,56 @@ class CalendarTools @Inject constructor(
         context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
             ?: return lang.text(R.string.tool_failed)
         return lang.text(R.string.tool_event_created, title, dayLabel(date, today), clock(time))
+    }
+
+    // A reminder is a calendar event with an alert at its start, so the calendar app notifies
+    // even when Nico is not running, and the user can see and edit it.
+    fun remindIn(text: String, amount: Int, unit: String): String {
+        val (minutes, label) = when (unit) {
+            "minutes" -> amount to R.plurals.unit_minutes
+            "hours" -> amount * 60 to R.plurals.unit_hours
+            else -> return lang.text(R.string.tool_bad_time)
+        }
+        if (amount <= 0 || minutes > 7 * 24 * 60) return lang.text(R.string.tool_bad_time)
+        val failure = insertReminder(text, System.currentTimeMillis() + minutes * 60_000L)
+        return failure ?: lang.text(R.string.tool_reminder_in, text, lang.plural(label, amount))
+    }
+
+    fun remindAt(text: String, day: String?, hour: Int, minute: Int): String {
+        if (hour !in 0..23 || minute !in 0..59) return lang.text(R.string.tool_bad_time)
+        val zone = ZoneId.systemDefault()
+        val now = ZonedDateTime.now(zone).toLocalDateTime()
+        val today = now.toLocalDate()
+        val time = LocalTime.of(hour, minute)
+        val date = reminderDate(day, time, now) ?: return lang.text(R.string.tool_failed)
+        val failure = insertReminder(text, date.atTime(time).atZone(zone).toInstant().toEpochMilli())
+        return failure ?: lang.text(R.string.tool_reminder_at, text, dayLabel(date, today), clock(time))
+    }
+
+    // Returns the sentence to say when it fails, null on success.
+    private fun insertReminder(text: String, at: Long): String? {
+        if (!granted(Manifest.permission.WRITE_CALENDAR)) return lang.text(R.string.perm_calendar)
+        val calendarId = writableCalendarId() ?: return lang.text(R.string.tool_no_calendar)
+        val event = context.contentResolver.insert(
+            CalendarContract.Events.CONTENT_URI,
+            ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, calendarId)
+                put(CalendarContract.Events.TITLE, text)
+                put(CalendarContract.Events.DTSTART, at)
+                put(CalendarContract.Events.DTEND, at)
+                put(CalendarContract.Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
+                put(CalendarContract.Events.HAS_ALARM, 1)
+            },
+        ) ?: return lang.text(R.string.tool_failed)
+        context.contentResolver.insert(
+            CalendarContract.Reminders.CONTENT_URI,
+            ContentValues().apply {
+                put(CalendarContract.Reminders.EVENT_ID, ContentUris.parseId(event))
+                put(CalendarContract.Reminders.MINUTES, 0)
+                put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+            },
+        ) ?: return lang.text(R.string.tool_failed)
+        return null
     }
 
     // The primary calendar when it is writable, otherwise any calendar the user can add to.

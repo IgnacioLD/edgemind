@@ -2,6 +2,7 @@
 package com.nico.assistant.data.local
 
 import android.content.Context
+import android.os.SystemClock
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
@@ -26,7 +27,8 @@ import javax.inject.Singleton
 // The router: FunctionGemma 270M fine-tuned on Nico's tools. It turns one utterance into one tool
 // call and never writes prose; the sentence the user hears comes from the tool (ToolDispatcher).
 //
-// Every utterance gets a fresh Conversation, so there is no dialogue memory and no cache to go stale.
+// Every utterance gets a fresh Conversation, so there is no cache to go stale. The only memory is
+// the previous request, sent as a context line when the next one comes soon after (routerInput).
 // The prompt carries no tool declarations: the fine-tune memorised the tool set, which keeps a
 // request near 50 prompt tokens instead of 1,100 (3 s of prefill on a Galaxy S22).
 //
@@ -48,6 +50,9 @@ class RouterModel @Inject constructor(
     private val generationLock = Mutex()
     private var engine: Engine? = null
     @Volatile private var active: Conversation? = null
+    // Guarded by generationLock.
+    private var previous: String? = null
+    private var previousAt = 0L
 
     fun isLoaded(): Boolean = engine != null
 
@@ -80,10 +85,17 @@ class RouterModel @Inject constructor(
     }
 
     // Emits the spoken reply once, as Token then Done (the contract the chat UI and TTS consume).
-    fun generate(prompt: String): Flow<Chunk> = flow {
+    // withContext = false for requests that are not part of a conversation (the benchmark).
+    fun generate(prompt: String, withContext: Boolean = true): Flow<Chunk> = flow {
         generationLock.withLock {
             val handle = ensureLoaded()
             val started = System.currentTimeMillis()
+            val now = SystemClock.elapsedRealtime()
+            val input = if (withContext) routerInput(previous, previousAt, prompt, now) else prompt.trim()
+            if (withContext) {
+                previous = prompt
+                previousAt = now
+            }
             // No tools are declared, so the runtime renders just the developer and user turns:
             // the prompt the model was trained on. (A raw Session would wrap our text in a second
             // user turn.)
@@ -99,7 +111,7 @@ class RouterModel @Inject constructor(
             )
             active = conversation
             val message = try {
-                conversation.sendMessage(prompt.trim())
+                conversation.sendMessage(input)
             } finally {
                 active = null
                 conversation.close()
@@ -107,7 +119,7 @@ class RouterModel @Inject constructor(
             val reply = message.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
             // The runtime may hand the call back parsed or as text, depending on the bundle.
             val call = message.toolCalls.firstOrNull()?.let { RouterCall(it.name, it.arguments) } ?: parseRouterCall(reply)
-            Timber.i("Routed in ${System.currentTimeMillis() - started}ms: $call text=$reply")
+            Timber.i("Routed ${input.replace('\n', '|')} in ${System.currentTimeMillis() - started}ms: $call text=$reply")
             val spoken = when {
                 // Anything that is not a call is treated like a request Nico has no tool for.
                 // answer_web takes no arguments from the model: the question is the utterance.

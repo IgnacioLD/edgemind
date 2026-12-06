@@ -37,4 +37,11 @@ class RouterCallTest {
         assertThat(parseRouterCall("call:set_timer{amount:5")).isNull()
         assertThat(parseRouterCall("call:{}")).isNull()
     }
+
+    @Test
+    fun `a request soon after another carries it as a context line`() {
+        assertThat(routerInput("set an alarm", 1_000, " at  7\n", 5_000)).isEqualTo("set an alarm\nat 7")
+        assertThat(routerInput("set an alarm", 1_000, "at 7", 1_000 + CONTEXT_WINDOW_MS + 1)).isEqualTo("at 7")
+        assertThat(routerInput(null, 0, "what time is it", 5_000)).isEqualTo("what time is it")
+    }
 }
