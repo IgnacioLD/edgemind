@@ -48,15 +48,18 @@ sets the reply language with `AppLanguage.follow`) → `RouterModel.generate` �
 ## Router (`data/local/RouterModel.kt`)
 
 - LiteRT-LM on **CPU only**: 270M bundles emit `<pad>` on the GPU backend.
-- A fresh `Conversation` per utterance, greedy sampling, no dialogue memory.
+- A fresh `Conversation` per utterance, greedy sampling. The only memory: a request within 2 min of
+  the previous one is sent as `previous\nnew` (`routerInput`); the data teaches both following it and
+  ignoring an unrelated line. A call may omit required args; `ToolDispatcher` then asks (`ask_*`).
 - The prompt carries **no tool declarations**: the fine-tune memorised the tool set, which keeps a
   request near 50 tokens. The developer text must match training exactly (`routerInstruction`,
   `finetune/train.py` `render`), or accuracy collapses.
 - Anything that is not a call goes to `answer_web` with the raw utterance.
 - `generationLock` serializes turns across chat, overlay, wake word and benchmark.
-- Current bundle `multi-v3` fails the `eval.py` gates: on transcribed speech tool 94-97%, call
-  78-91%, false actions up to 5%; on MASSIVE tool 90-95%, mostly play_music/set_alarm sent to
-  answer_web. Logs in `finetune/runs/eval-v3-*.log`.
+- Current bundle `multi-v6` fails the `eval.py` gates: on transcribed speech tool 91-96%, call
+  84-93%, false actions up to 6.5% (it, pt); on MASSIVE tool 91-96%, mostly play_music sent to
+  answer_web. Logs in `finetune/runs/eval6-*.log`. The STT labels copy arguments verbatim from the
+  transcript (`stt_pass.recase`); lowercase labels made it garble names ("José" -> "joé").
 
 ## Voice (`presentation/voice/`, `data/local/`)
 
