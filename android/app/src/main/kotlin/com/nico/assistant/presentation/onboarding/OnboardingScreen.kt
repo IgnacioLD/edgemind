@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,7 +80,15 @@ fun OnboardingScreen(
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        // Phone-width column on tablets and in landscape, instead of stretching to the edges.
+        BoxWithConstraints(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxSize()) {
+        // Centred when it fits, scrollable when it does not (a phone in landscape).
+        Box(
+            modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+            propagateMinConstraints = true,
+        ) {
         when (step) {
             Step.Welcome -> WelcomeStep(onContinue = { step = Step.Mic })
             Step.Mic -> MicPermissionStep(
@@ -90,8 +103,12 @@ fun OnboardingScreen(
                 onSkip = onComplete,
             )
         }
+        }
+        }
     }
 }
+
+private val MAX_CONTENT_WIDTH = 480.dp
 
 @Composable
 private fun WelcomeStep(onContinue: () -> Unit) {
@@ -247,6 +264,7 @@ private fun OptionalPermissionsStep(
                     Manifest.permission.READ_CALENDAR,
                     Manifest.permission.WRITE_CALENDAR,
                     Manifest.permission.READ_CONTACTS,
+                    Manifest.permission.CALL_PHONE,
                 ),
             )
         },

@@ -48,6 +48,13 @@ def parse(text):
     return (m[1], args) if i < len(text) else None
 
 
+def same(got, want):
+    """Arguments match ignoring case and surrounding spaces in strings, as the app compares them
+    (contacts, apps and music are matched case-insensitively)."""
+    norm = lambda a: {k: v.strip().lower() if isinstance(v, str) else v for k, v in a.items()}  # noqa: E731
+    return norm(got) == norm(want)
+
+
 def predict(engine, row):
     system, user = row["messages"][0]["content"], row["messages"][1]["content"]
     if row["toolset"] == "obsidian":
@@ -87,19 +94,24 @@ def main():
             rows = random.Random(0).sample(rows, min(args.limit, len(rows)))
         n = Counter()
         confusions, wrong_args = Counter(), []
+        ctx, ctx_ok = Counter(), Counter()  # requests routed with the previous one, by kind
         for row in rows:
             want = row["messages"][2]["tool_calls"][0]["function"]
             name, got = predict(engine, row)
             total += 1
             n["tool"] += name == want["name"]
             # tool_only: a human-written request whose arguments are not labelled.
-            n["call"] += name == want["name"] and (row.get("tool_only") or got == want["arguments"])
+            n["call"] += name == want["name"] and (row.get("tool_only") or same(got, want["arguments"]))
             if want["name"] == "answer_web":
                 n["negatives"] += 1
                 n["false_action"] += name not in ("answer_web", "<no call>")
+            if ".ctx." in row.get("template_id", ""):
+                kind = row["template_id"].split(".")[2]
+                ctx[kind] += 1
+                ctx_ok[kind] += name == want["name"] and same(got, want["arguments"])
             if name != want["name"]:
                 confusions[f"{want['name']} -> {name}"] += 1
-            elif not row.get("tool_only") and got != want["arguments"] and len(wrong_args) < 5:
+            elif not row.get("tool_only") and not same(got, want["arguments"]) and len(wrong_args) < 5:
                 wrong_args.append(f"{row['messages'][1]['content']!r}: want {want['arguments']} got {got}")
         score = {
             "tool": 100 * n["tool"] / len(rows),
@@ -110,6 +122,8 @@ def main():
         failed |= not ok
         print(f"{lang}: n={len(rows)} tool={score['tool']:.1f} call={score['call']:.1f} "
               f"false_action={score['false_action']:.1f} {'PASS' if ok else 'FAIL'}")
+        if ctx:
+            print("    context: " + " ".join(f"{k}={100 * ctx_ok[k] / v:.0f}%" for k, v in sorted(ctx.items())))
         for pair, count in confusions.most_common(6):
             print(f"    {count:4d}  {pair}")
         for line in wrong_args:

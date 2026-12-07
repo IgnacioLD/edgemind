@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Obsidian vault access at /sdcard/Obsidian. Scoped storage's READ_EXTERNAL_STORAGE only
          covers MediaStore-indexed files (images/audio/video) — markdown notes need broad file
          access. The user grants this from Settings; without it the Obsidian tools fail with a

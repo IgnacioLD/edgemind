@@ -118,7 +118,10 @@ fun SettingsSheet(
     }
 
     val calendarGranted = remember(refreshTick) { isPermissionGranted(context, android.Manifest.permission.READ_CALENDAR) }
-    val contactsGranted = remember(refreshTick) { isPermissionGranted(context, android.Manifest.permission.READ_CONTACTS) }
+    val contactsGranted = remember(refreshTick) {
+        isPermissionGranted(context, android.Manifest.permission.READ_CONTACTS) &&
+            isPermissionGranted(context, android.Manifest.permission.CALL_PHONE)
+    }
     val notificationListenerEnabled = remember(refreshTick) { isNotificationListenerEnabled(context) }
     val isDefaultAssistant = remember(refreshTick) { isDefaultAssistant(context) }
     val obsidianGranted = remember(refreshTick) { hasAllFilesAccess() }

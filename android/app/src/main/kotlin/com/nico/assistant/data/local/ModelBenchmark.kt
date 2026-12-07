@@ -43,7 +43,7 @@ class ModelBenchmark @Inject constructor(
         val accumulated = StringBuilder()
 
         val completed = withTimeoutOrNull(BENCHMARK_TIMEOUT_MS) {
-            gemma.generate(BENCHMARK_PROMPT).collect { chunk ->
+            gemma.generate(BENCHMARK_PROMPT, withContext = false).collect { chunk ->
                 when (chunk) {
                     is RouterModel.Chunk.Token -> {
                         if (firstTokenAt < 0) firstTokenAt = System.currentTimeMillis() - started

@@ -4,6 +4,8 @@ package com.nico.assistant.data.tool
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 
 private val MARKS = Regex("\\p{M}+")
@@ -37,4 +39,11 @@ internal fun resolveDay(day: String, today: LocalDate): LocalDate? = when (day.l
     "tomorrow" -> today.plusDays(1)
     else -> runCatching { DayOfWeek.valueOf(day.uppercase()) }.getOrNull()
         ?.let { today.with(TemporalAdjusters.next(it)) }
+}
+
+// With no day said, a reminder is for the next time the clock shows that time.
+internal fun reminderDate(day: String?, time: LocalTime, now: LocalDateTime): LocalDate? {
+    val today = now.toLocalDate()
+    if (day != null) return resolveDay(day, today)
+    return if (time > now.toLocalTime()) today else today.plusDays(1)
 }

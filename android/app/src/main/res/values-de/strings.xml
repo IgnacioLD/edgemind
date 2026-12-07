@@ -13,6 +13,15 @@
     <string name="tool_agenda_list">%1$s: %2$s.</string>
     <string name="tool_all_day">ganztägig</string>
     <string name="tool_event_created">Eingetragen: %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_at">Erinnerung gestellt: %1$s, %2$s, %3$s.</string>
+    <string name="tool_reminder_in">Erinnerung gestellt: %1$s, in %2$s.</string>
+    <string name="ask_time">Um wie viel Uhr?</string>
+    <string name="ask_duration">Wie lange?</string>
+    <string name="ask_who_call">Wen soll ich anrufen?</string>
+    <string name="ask_reminder_what">Woran soll ich dich erinnern?</string>
+    <string name="ask_reminder_when">Wann soll ich dich erinnern?</string>
+    <string name="perm_phone">Ich brauche die Telefon-Berechtigung, um anzurufen. Öffne Nico, um sie zu erlauben.</string>
+    <string name="tool_calling">Ich rufe %1$s an.</string>
     <string name="tool_no_calendar">Kein Kalender auf diesem Handy nimmt neue Termine an.</string>
     <string name="perm_calendar">Ich brauche Zugriff auf den Kalender. Öffne Nico, um ihn zu erlauben.</string>
     <string name="perm_contacts">Ich brauche Zugriff auf die Kontakte. Öffne Nico, um ihn zu erlauben.</string>
@@ -105,9 +114,9 @@
     <string name="ui_models">Modelle</string>
     <string name="ui_section_permissions">Berechtigungen</string>
     <string name="ui_calendar">Kalender</string>
-    <string name="ui_calendar_sub">Termine ansehen und hinzufügen</string>
+    <string name="ui_calendar_sub">Termine ansehen, Termine und Erinnerungen hinzufügen</string>
     <string name="ui_contacts">Kontakte</string>
-    <string name="ui_contacts_sub">Telefonnummern nachschlagen</string>
+    <string name="ui_contacts_sub">Nummern nachschlagen und anrufen</string>
     <string name="ui_music">Musiksteuerung</string>
     <string name="ui_music_sub">Benachrichtigungszugriff, um zu sehen, was läuft</string>
     <string name="ui_assistant">Standardassistent</string>
@@ -152,6 +161,6 @@
     <string name="ui_open_settings">Einstellungen öffnen</string>
     <string name="ui_skip">Überspringen</string>
     <string name="ui_cal_contacts">Kalender und Kontakte</string>
-    <string name="ui_cal_contacts_body">Optional. Damit kann Nico auf Wunsch Termine lesen oder anlegen und Kontakte nachschlagen. Du kannst das später in den Einstellungen erlauben.</string>
+    <string name="ui_cal_contacts_body">Optional. Damit kann Nico auf Wunsch Termine und Erinnerungen lesen oder anlegen, Kontakte nachschlagen und anrufen. Du kannst das später in den Einstellungen erlauben.</string>
     <string name="ui_grant">Zugriff erlauben</string>
 </resources>

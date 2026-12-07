@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -185,6 +186,7 @@ fun ChatScreen(
                             Manifest.permission.READ_CALENDAR,
                             Manifest.permission.WRITE_CALENDAR,
                             Manifest.permission.READ_CONTACTS,
+                            Manifest.permission.CALL_PHONE,
                         ),
                     )
                 },
@@ -196,7 +198,11 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                // Phone-width column on tablets and in landscape, instead of stretching to the edges.
+                .wrapContentWidth()
+                .widthIn(max = 640.dp)
+                .fillMaxWidth(),
         ) {
             when {
                 uiState.error != null -> ErrorBanner(message = uiState.error!!, onDismiss = { viewModel.clearError() })

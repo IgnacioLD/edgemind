@@ -41,19 +41,20 @@ The router turns each utterance into one tool call and never writes prose. The s
 | | |
 |---|---|
 | **Time** | Set a timer or an alarm, say the time or date |
+| **Reminders** | Remind you of something after a delay or at a time of day, today, tomorrow or on a weekday. Stored as a calendar event with an alert, so the calendar app shows the notification |
 | **Calendar** | Read or create events for today, tomorrow or a weekday name (no other dates yet) |
 | **Music** | Play or search a song, artist or album; pause, resume, next, previous; say what's playing (needs notification access). Prefers Metrolist or Poweramp when installed |
 | **Phone** | Set or nudge the media volume, flashlight, battery level, open an installed app by name |
-| **Contacts** | Say a contact's phone number (it does not call) |
+| **Contacts** | Say a contact's phone number, or call a contact |
 | **Maps** | Open a place search in the maps app |
 | **Questions** | Read the first two sentences of the best-matching Wikipedia article; if none, open a web search in the browser. It is a lookup, not a general question answerer |
 | **Notes** | Read a note aloud or append to one, in an Obsidian vault at `/sdcard/Obsidian` (opt-in) |
 
-Nico registers as a `VoiceInteractionService`, so it can be set as the default assistant: the assist gesture opens its overlay, which listens, answers, and listens again briefly for up to three more requests. Each request is handled on its own (see limitations).
+Nico registers as a `VoiceInteractionService`, so it can be set as the default assistant: the assist gesture opens its overlay, which listens, answers, and listens again briefly for up to three more requests. If a request leaves out something a tool needs ("set an alarm"), Nico asks for it ("At what time?"). A request that comes within two minutes of the previous one is routed with it as context, so "and tomorrow?" after "what do I have today" or "call her" after looking up a number work. That one previous request is all the memory there is.
 
 ### Accuracy
 
-The current router (`multi-v3`) does not yet pass its own eval gates (`finetune/eval.py`: right tool >= 97%, right call >= 92%, an action fired on a non-tool request <= 1%). On held-out transcribed speech it picks the right tool 94-97% of the time depending on the language, gets the whole call right 78-91% of the time, and fires an action on up to 5% of requests that should have gone to the web answer. On human-written MASSIVE requests it picks the right tool 90-95% of the time; most misses are music and alarm requests sent to the web answer. Expect some misheard or misrouted requests.
+The current router (`multi-v6`) does not yet pass its own eval gates (`finetune/eval.py`: right tool >= 97%, right call >= 92%, an action fired on a non-tool request <= 1%). On held-out transcribed speech it picks the right tool 91-96% of the time depending on the language and gets the whole call right 84-93% of the time, but fires an action on up to 6.5% of requests that should have gone to the web answer (Italian and Portuguese are the worst). On human-written MASSIVE requests it picks the right tool 91-96% of the time; most misses are music requests sent to the web answer. Requests that depend on the previous one are right 63-100% of the time depending on the kind and the language. Expect some misheard or misrouted requests.
 
 ## Privacy
 
@@ -105,7 +106,7 @@ wakeword/   work in progress: a dedicated "Nico" wake word model
 ## Known limitations
 
 - **The wake word costs battery.** It keeps the microphone open and the CPU awake. Measured on a Galaxy S22 with the screen off: about +1% battery per hour just for the open microphone, and up to about +3% per hour with people talking nearby, because every utterance is transcribed. It's off by default. A small dedicated wake word model ([`wakeword/`](wakeword)) is in progress to try to reduce this.
-- **No dialogue memory.** Each request is routed on its own, so follow-ups like "and tomorrow?" aren't understood.
+- **Memory is one request deep.** Only the previous request, and only within two minutes, is used as context.
 - **Obsidian needs `MANAGE_EXTERNAL_STORAGE`**, fine for sideloaded builds but a blocker for the Play Store.
 
 ## Contributing

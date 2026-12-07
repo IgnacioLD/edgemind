@@ -20,6 +20,9 @@ class ToolDispatcherTest {
     private val lang: AppLanguage = mock {
         on { text(R.string.tool_failed) } doReturn "failed"
         on { text(R.string.tool_unknown) } doReturn "unknown"
+        on { text(R.string.ask_duration) } doReturn "how long?"
+        on { text(R.string.ask_reminder_when) } doReturn "when?"
+        on { text(R.string.ask_who_call) } doReturn "who?"
     }
     private val dispatcher = ToolDispatcher(system, mock(), mock(), mock(), mock(), lang)
 
@@ -41,8 +44,15 @@ class ToolDispatcherTest {
 
     @Test
     fun `bad calls become a spoken sentence`() {
-        assertThat(dispatcher.run("set_timer", mapOf("unit" to "minutes"))).isEqualTo("failed")
         assertThat(dispatcher.run("get_time", emptyMap())).isEqualTo("failed")
+        assertThat(dispatcher.run("set_flashlight", mapOf("on" to "maybe"))).isEqualTo("failed")
         assertThat(dispatcher.run("make_coffee", emptyMap())).isEqualTo("unknown")
+    }
+
+    @Test
+    fun `a call missing what the user did not say asks for it`() {
+        assertThat(dispatcher.run("set_timer", mapOf("unit" to "minutes"))).isEqualTo("how long?")
+        assertThat(dispatcher.run("set_reminder", mapOf("text" to "buy bread"))).isEqualTo("when?")
+        assertThat(dispatcher.run("call_contact", emptyMap())).isEqualTo("who?")
     }
 }

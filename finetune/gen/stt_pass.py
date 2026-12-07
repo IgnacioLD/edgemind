@@ -47,6 +47,30 @@ def voices(lang):
     return out
 
 
+def recase(value, heard):
+    """The span of `heard` that spells `value`, as the recognizer wrote it ("José", not "josé"), or
+    None. A label in another case than the transcript makes the model rewrite the name while
+    copying it, and it garbles it ("joé"); copying it verbatim is what it does well."""
+    words = heard.split()
+    n = len(value.split())
+    for i in range(len(words) - n + 1):
+        span = " ".join(words[i:i + n]).strip(".,;:!?¿¡\"'«»")
+        if fold(span) == fold(value):
+            return span
+    return None
+
+
+def hear(recognizer, voice, text, rng):
+    audio = voice.generate(text, sid=rng.randrange(voice.num_speakers), speed=rng.uniform(0.9, 1.15))
+    x = np.asarray(audio.samples, dtype=np.float32)
+    n = int(len(x) * 16000 / audio.sample_rate)
+    x = np.interp(np.linspace(0, len(x), n, endpoint=False), np.arange(len(x)), x).astype(np.float32)
+    stream = recognizer.create_stream()
+    stream.accept_waveform(16000, x)
+    recognizer.decode_stream(stream)
+    return stream.result.text.strip()
+
+
 def main():
     recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
         *(str(PARAKEET / f) for f in ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")),
@@ -59,20 +83,17 @@ def main():
             for line in open(ROOT / f"data/{split}.{lang}.jsonl"):
                 row = json.loads(line)
                 typed = row["messages"][1]["content"]
-                voice = rng.choice(speakers)
-                audio = voice.generate(typed, sid=rng.randrange(voice.num_speakers), speed=rng.uniform(0.9, 1.15))
-                x = np.asarray(audio.samples, dtype=np.float32)
-                n = int(len(x) * 16000 / audio.sample_rate)
-                x = np.interp(np.linspace(0, len(x), n, endpoint=False), np.arange(len(x)), x).astype(np.float32)
-                stream = recognizer.create_stream()
-                stream.accept_waveform(16000, x)
-                recognizer.decode_stream(stream)
-                heard = stream.result.text.strip()
+                # A request with context is "previous\nnew": two utterances, each heard on its own.
+                lines = [hear(recognizer, rng.choice(speakers), line, rng) for line in typed.split("\n")]
+                heard = "\n".join(lines) if all(lines) else ""
                 args = row["messages"][2]["tool_calls"][0]["function"]["arguments"]
                 if not heard or any(fold(v) not in fold(heard) for k, v in args.items() if k in COPIED):
                     dropped += 1
                     continue
                 changed += heard != typed
+                for k, v in args.items():
+                    if k in COPIED:
+                        args[k] = recase(v, heard) or v
                 row["messages"][1]["content"] = heard
                 kept.append(row)
             path = ROOT / f"data/{split}.{lang}.stt.jsonl"
@@ -82,4 +103,6 @@ def main():
 
 if __name__ == "__main__":
     assert fold("¿Tía Pilar, 60%?") == "tia pilar 60"
+    assert recase("josé", "Vale, llama a José.") == "José"
+    assert recase("tía pilar", "¿Tía Pilar, 60%?") == "Tía Pilar"
     main()

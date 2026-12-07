@@ -59,6 +59,12 @@ def sample(tool, L, lang, split, rng):
         i, (text, args) = rng.choice(fixed)
         return f"{tool}.f{i}", text, dict(args)
     i, tpl = rng.choice(temps)
+    s, args = fill(tool, tpl, L, split, rng)
+    return f"{tool}.t{i}", tpl.format(**s), args
+
+
+def fill(tool, tpl, L, split, rng):
+    """Slot values for `tool` and the arguments they produce. `tpl` only decides optional slots."""
     s, args = {}, {}
     if tool == "set_timer":
         unit = rng.choice(list(TIMER_RANGE))
@@ -97,7 +103,24 @@ def sample(tool, L, lang, split, rng):
     elif tool == "open_app":
         s["app"] = pick(rng, shared.APPS + L.APPS, split)
         args = {"name": s["app"]}
-    elif tool == "lookup_contact":
+    elif tool == "set_reminder":
+        s["text"] = pick(rng, L.REMIND_TEXT, split)
+        args = {"text": s["text"]}
+        if rng.random() < 0.45:
+            unit = rng.choice(["minutes", "hours"])
+            n = rng.choice(TIMER_RANGE[unit])
+            s["when"] = rng.choice(L.IN).format(dur=f"{n} {L.UNITS[unit][n != 1]}")
+            args |= {"amount": n, "unit": unit}
+        else:
+            h = rng.randrange(24)
+            m = rng.choices([0, 30, 15, 45, rng.choice([5, 10, 20, 25, 35, 40, 50, 55])], [50, 20, 8, 7, 15])[0]
+            s["when"] = rng.choice(L.time(h, m))
+            if rng.random() < 0.5:
+                day = rng.choice(DAYS)
+                s["when"] = f"{rng.choice(L.DAYS[day])} {s['when']}"
+                args["day"] = day
+            args |= {"hour": h, "minute": m}
+    elif tool in ("lookup_contact", "call_contact"):
         s["name"] = pick(rng, L.NAMES, split)
         args = {"name": s["name"]}
     elif tool in ("append_note", "read_note"):
@@ -113,13 +136,82 @@ def sample(tool, L, lang, split, rng):
             "country": pick(rng, L.COUNTRIES, split),
             "thing": pick(rng, L.THINGS, split),
         }
-    return f"{tool}.t{i}", tpl.format(**s), args
+    return s, args
 
 
-def validate(name, args):
+# Which arguments each slot carries, to label a request that leaves some of them out.
+SLOT_ARGS = {"time": {"hour", "minute"}, "dur": {"amount", "unit"}, "name": {"name"}, "text": {"text"},
+             "when": {"amount", "unit", "day", "hour", "minute"}}
+
+
+def said(tpl, args):
+    """The arguments a template actually voices."""
+    keys = set().union(*(SLOT_ARGS[k] for k in SLOT_ARGS if "{" + k + "}" in tpl))
+    return {k: v for k, v in args.items() if k in keys}
+
+
+def context_rows(L, lang, split, base):
+    """Requests that depend on the previous one, sent as "previous\nnew" (RouterModel does the same).
+
+    - inc: a request missing what the tool needs ("set an alarm"): the call leaves it out and the app asks.
+    - ans: the answer to that question, routed with the request it completes.
+    - follow: "and tomorrow?" after "what do I have today".
+    - callit: "call her" after looking up a contact's number.
+    - distract: an unrelated previous line the model must ignore.
+    """
+    rng = random.Random(f"{lang}-ctx-{split}")
+    k = N[split] // 2
+    rows = []
+
+    def add(kind, tid, text, name, args):
+        validate(name, args, partial=kind == "inc")
+        *prev, last = text.split("\n")
+        text = "\n".join(prev + [dress(last, name, L, lang, rng) if kind != "distract" else last])
+        rows.append((f"ctx.{kind}.{tid}", text, name, args))
+
+    for tool, temps in L.INCOMPLETE.items():
+        for _ in range(k):
+            i, tpl = rng.choice(part(temps, split))
+            s, args = fill(tool, tpl, L, split, rng)
+            add("inc", f"{tool}.{i}", tpl.format(**s), tool, said(tpl, args))
+            j, ans = rng.choice(part(L.ANSWER[tool], split))
+            add("ans", f"{tool}.{i}.{j}", tpl.format(**s) + "\n" + ans.format(**s), tool, args)
+    for tool, temps in L.FOLLOW.items():
+        for _ in range(k):
+            _, prev, _ = sample(tool, L, lang, split, rng)
+            i, tpl = rng.choice(part(temps, split))
+            s, args = fill(tool, tpl, L, split, rng)
+            add("follow", f"{tool}.{i}", prev + "\n" + tpl.format(**s), tool, args)
+    for _ in range(k):
+        _, prev, args = sample("lookup_contact", L, lang, split, rng)
+        i, text = rng.choice(part(L.CALL_IT, split))
+        add("callit", str(i), prev + "\n" + text, "call_contact", args)
+    pool = [r for r in rows] + [(r["template_id"], r["messages"][1]["content"], None, None) for r in base]
+    for _ in range(3 * k):
+        prev = rng.choice(pool)[1].split("\n")[-1]
+        nxt = rng.choice(base)
+        call = nxt["messages"][2]["tool_calls"][0]["function"]
+        if nxt["toolset"] != "core":
+            continue
+        add("distract", nxt["template_id"], prev + "\n" + nxt["messages"][1]["content"], call["name"], call["arguments"])
+    return rows
+
+
+def dress(text, tool, L, lang, rng):
+    """Spoken variety: numbers as words, fillers ("please", "nico"), sentence case."""
+    if rng.random() < 0.4:
+        text = spell(text, lang)
+    text = rng.choice(L.WRAP).format(text)
+    if rng.random() < 0.3:
+        text = text[0].upper() + text[1:] + ("?" if tool in QUESTIONS else ".")
+    return text
+
+
+def validate(name, args, partial=False):
     spec = ALL[name]["parameters"]
     props = spec["properties"]
-    assert set(spec.get("required", [])) <= set(args) <= set(props), (name, args)
+    assert partial or set(spec.get("required", [])) <= set(args), (name, args)
+    assert set(args) <= set(props), (name, args)
     for k, v in args.items():
         kind = {"integer": int, "string": str, "boolean": bool}[props[k]["type"]]
         assert type(v) is kind and v != "", (name, k, v)
@@ -137,11 +229,7 @@ def build(lang, split):
             if got == want:
                 break
             tid, text, args = sample(tool, L, lang, split, rng)
-            if rng.random() < 0.4:
-                text = spell(text, lang)
-            text = rng.choice(L.WRAP).format(text)
-            if rng.random() < 0.3:
-                text = text[0].upper() + text[1:] + ("?" if tool in QUESTIONS else ".")
+            text = dress(text, tool, L, lang, rng)
             if text in seen:
                 continue
             seen.add(text)
@@ -163,6 +251,18 @@ def build(lang, split):
                     {"role": "assistant", "tool_calls": [{"type": "function", "function": {"name": name, "arguments": args}}]},
                 ],
             })
+    for tid, text, name, args in context_rows(L, lang, split, rows):
+        if text in seen:
+            continue
+        seen.add(text)
+        rows.append({
+            "lang": lang, "tool": name, "template_id": f"{lang}.{tid}", "toolset": "core",
+            "messages": [
+                {"role": "developer", "content": DEV},
+                {"role": "user", "content": text},
+                {"role": "assistant", "tool_calls": [{"type": "function", "function": {"name": name, "arguments": args}}]},
+            ],
+        })
     random.Random(f"{lang}-{split}").shuffle(rows)
     return rows
 
