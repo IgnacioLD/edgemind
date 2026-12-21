@@ -43,6 +43,12 @@ class ModelFileManager @Inject constructor(
     // The Piper voice for one language: an .onnx and its tokens.txt.
     fun voiceDir(languageTag: String): File = File(dir, "voice-$languageTag")
 
+    // Supertonic 3: one voice for every language, preferred over Piper once it is all on disk.
+    val supertonicDir: File get() = File(dir, "supertonic")
+
+    fun isSupertonicPresent(): Boolean =
+        manifest.filter { it.path.startsWith("supertonic/") }.let { it.isNotEmpty() && it.all { a -> file(a).exists() } }
+
     fun isModelPresent(): Boolean = modelFile.exists()
 
     // Speech-to-text plus the voice of one language; other languages' voices are left alone.

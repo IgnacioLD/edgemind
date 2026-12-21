@@ -9,10 +9,11 @@ import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 
 private val MARKS = Regex("\\p{M}+")
+private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
 
-// Lowercase and strip accents, so a transcribed "jose" finds "José".
+// Lowercase, strip accents and punctuation, so a transcribed "jeremy, hermano" finds "Jeremy Hermano".
 internal fun String.fold(): String =
-    Normalizer.normalize(this, Normalizer.Form.NFD).replace(MARKS, "").lowercase().trim()
+    Normalizer.normalize(this, Normalizer.Form.NFD).replace(MARKS, "").replace(NOT_WORD, " ").lowercase().trim()
 
 // The item whose label best matches a spoken name: exact, then prefix, then substring. Shorter
 // labels win ties so "maps" picks "Maps" over "Google Maps Go".
@@ -46,4 +47,20 @@ internal fun reminderDate(day: String?, time: LocalTime, now: LocalDateTime): Lo
     val today = now.toLocalDate()
     if (day != null) return resolveDay(day, today)
     return if (time > now.toLocalTime()) today else today.plusDays(1)
+}
+
+// Question and command words dropped before a Wikipedia search, so the search sees the topic.
+private val FILLER: Map<String, Set<String>> = mapOf(
+    "en" to "who what when where how which why is are was were the a an of tell me about search for look up do you know",
+    "es" to "quién quien quiénes qué que cuál cual cuáles cuándo cuando dónde donde cómo como cuánto cuántos cuántas por es son fue fueron era eran está el la los las un una de del al háblame hablame dime cuéntame cuentame busca buscar sobre información acerca me puedes decir sabes",
+    "pt" to "quem que qual quais quando onde como quanto quantos quantas porque é são foi foram era eram está o a os as um uma de do da dos das fala fale me diz diga conta busca procura pesquisa sobre informação acerca podes sabes",
+    "fr" to "qui que quoi quel quelle quels quelles quand où comment combien pourquoi est sont était étaient a le la les l un une de du des d parle moi dis raconte cherche recherche sur à propos sais tu c qu ce",
+    "de" to "wer was wann wo wie welche welcher welches warum ist sind war waren der die das den dem des ein eine einen erzähl erzähle mir über sag sage such suche weißt du von",
+    "it" to "chi che cosa cos quale quali quando dove come quanto quanti quante perché è sono era erano fu il lo la i gli le l un una uno di del della dei degli delle parlami dimmi raccontami cerca su sai mi",
+).mapValues { (_, words) -> words.split(" ").toSet() }
+
+internal fun searchTerms(query: String, lang: String): String {
+    val filler = FILLER[lang].orEmpty()
+    val words = Regex("[\\p{L}\\p{N}-]+").findAll(query).map { it.value }.toList()
+    return words.filterNot { it.lowercase() in filler }.joinToString(" ").ifEmpty { words.joinToString(" ") }
 }

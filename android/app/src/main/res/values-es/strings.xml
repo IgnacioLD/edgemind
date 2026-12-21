@@ -5,7 +5,7 @@
 
     <string name="suggestion_timer">Pon un temporizador de 5 minutos</string>
     <string name="suggestion_calendar">¿Qué tengo en el calendario hoy?</string>
-    <string name="suggestion_alarm">Pon una alarma a las 8</string>
+    <string name="suggestion_weather">¿Qué tiempo hace?</string>
     <string name="suggestion_now_playing">¿Qué canción está sonando?</string>
 
     <!-- Spoken tool replies. The router model never writes prose, so every reply lives here. -->
@@ -40,6 +40,8 @@
     <string name="tool_maps_no_app">Ninguna app de mapas de este teléfono puede hacer eso.</string>
     <string name="tool_music_no_app">Ninguna app de música de este teléfono puede reproducir eso.</string>
     <string name="tool_music_nothing">No está sonando nada.</string>
+    <string name="tool_song_unknown">No he reconocido la canción.</string>
+    <string name="perm_microphone">Necesito el micrófono para escuchar. Abre Nico para concederlo.</string>
     <string name="tool_music_paused">En pausa.</string>
     <string name="tool_music_resumed">Continúo.</string>
     <string name="tool_music_next">Siguiente canción.</string>
@@ -59,7 +61,7 @@
     <string name="tool_contact_no_number">%1$s no tiene número de teléfono.</string>
     <string name="tool_contact">%1$s: %2$s.</string>
     <string name="tool_web_none">No he encontrado respuesta para eso.</string>
-    <string name="tool_web_off">Las respuestas web están desactivadas.</string>
+    <string name="tool_web_off">Las respuestas de internet están desactivadas. Puedes activarlas en Ajustes.</string>
     <string name="tool_web_offline">Ahora mismo no tengo conexión a internet.</string>
     <string name="tool_note_added">Añadido a %1$s.</string>
     <string name="tool_note_missing">No he encontrado ninguna nota llamada %1$s.</string>
@@ -123,9 +125,9 @@
     <string name="ui_calendar">Calendario</string>
     <string name="ui_calendar_sub">Consultar tu agenda, añadir eventos y recordatorios</string>
     <string name="ui_contacts">Contactos</string>
-    <string name="ui_contacts_sub">Buscar números y llamar</string>
-    <string name="ui_music">Control de música</string>
-    <string name="ui_music_sub">Acceso a notificaciones, para saber qué suena</string>
+    <string name="ui_contacts_sub">Buscar números, llamar y escribir mensajes</string>
+    <string name="ui_music">Música y notificaciones</string>
+    <string name="ui_music_sub">Acceso a notificaciones, para saber qué suena y leerte las notificaciones</string>
     <string name="ui_assistant">Asistente predeterminado</string>
     <string name="ui_assistant_sub">El gesto del asistente abre Nico</string>
     <string name="ui_vault">Bóveda de Obsidian</string>
@@ -133,6 +135,20 @@
     <string name="ui_notes">Notas</string>
     <string name="ui_notes_sub">Permite que Nico lea y amplíe tus notas de Obsidian</string>
     <string name="ui_wake_sub">Di «Nico» y tu petición, sin manos. Mantiene el micrófono activo y gasta más batería.</string>
+    <string name="ui_natural_voice">Voz más natural</string>
+    <string name="ui_natural_voice_sub">Suena mejor, pero tarda un poco más en responder. Recomendado en móviles recientes.</string>
+    <string name="ui_web">Respuestas de internet</string>
+    <string name="ui_web_sub">Las preguntas van a Wikipedia y el tiempo a Open-Meteo. Solo se envía el texto de la petición, nunca el audio.</string>
+    <string name="ui_song">Reconocer canciones</string>
+    <string name="ui_song_sub">Cuando preguntas qué canción suena, Nico escucha unos segundos y consulta a Shazam. Solo se envía una huella del sonido, nunca el audio.</string>
+    <string name="ui_languages">Idiomas</string>
+    <string name="ui_languages_sub">Nico te responde en el idioma que le hables, si está marcado. El idioma de la app siempre lo está.</string>
+    <string name="ui_voice">Voz</string>
+    <string name="ui_voice_sub">Toca una voz para escucharla.</string>
+    <string name="ui_voice_man">Hombre %d</string>
+    <string name="ui_voice_woman">Mujer %d</string>
+    <string name="voice_preview">Hola, soy Nico. ¿En qué te ayudo?</string>
+    <string name="ui_done">Hecho</string>
     <string name="ui_section_advanced">Avanzado</string>
     <string name="ui_replay">Repetir la configuración</string>
     <string name="ui_replay_sub">Volver a pasar por los pasos iniciales</string>
@@ -141,7 +157,7 @@
     <string name="ui_app_settings">Ajustes de la app</string>
     <string name="ui_app_settings_sub">Permisos y notificaciones de Android</string>
     <string name="ui_section_about">Acerca de</string>
-    <string name="ui_about_body">La voz, las órdenes y las respuestas habladas se procesan en este teléfono. Las respuestas web vienen de Wikipedia.</string>
+    <string name="ui_about_body">La voz, las órdenes y las respuestas habladas se procesan en este teléfono. Las respuestas web vienen de Wikipedia, el tiempo de Open-Meteo y el reconocimiento de canciones de Shazam.</string>
     <string name="ui_pill_granted">Concedido</string>
     <string name="ui_pill_active">Activo</string>
     <string name="ui_pill_required">Necesario</string>
@@ -168,6 +184,35 @@
     <string name="ui_open_settings">Abrir ajustes</string>
     <string name="ui_skip">Omitir</string>
     <string name="ui_cal_contacts">Calendario y contactos</string>
-    <string name="ui_cal_contacts_body">Opcional. Permite que Nico consulte o cree eventos y recordatorios, busque contactos y los llame cuando se lo pidas. Puedes concederlos más tarde en Ajustes.</string>
+    <string name="ui_cal_contacts_body">Opcional. Permite que Nico consulte o cree eventos y recordatorios, busque contactos, los llame o les escriba cuando se lo pidas, y use tu ubicación aproximada para el tiempo. Puedes concederlos más tarde en Ajustes.</string>
     <string name="ui_grant">Conceder acceso</string>
+    <string name="tool_weather_now">Ahora %1$d grados, %2$s. Hoy entre %3$d y %4$d, con un %5$d%% de probabilidad de lluvia.</string>
+    <string name="tool_weather_day">%1$s: %2$s, entre %3$d y %4$d grados, con un %5$d%% de probabilidad de lluvia.</string>
+    <string name="tool_weather_in">En %1$s: %2$s</string>
+    <string name="tool_weather_where">No sé dónde estás. Dime la ciudad.</string>
+    <string name="tool_weather_place_unknown">No encuentro %1$s.</string>
+    <string name="perm_location">Necesito tu ubicación para el tiempo. Abre Nico para concederla, o dime la ciudad.</string>
+    <string name="weather_clear">despejado</string>
+    <string name="weather_partly_cloudy">algo nublado</string>
+    <string name="weather_cloudy">nublado</string>
+    <string name="weather_fog">niebla</string>
+    <string name="weather_drizzle">llovizna</string>
+    <string name="weather_rain">lluvia</string>
+    <string name="weather_snow">nieve</string>
+    <string name="weather_storm">tormenta</string>
+    <string name="tool_message_ready">El mensaje para %1$s está listo. Pulsa enviar.</string>
+    <string name="ask_message_what">¿Qué le digo?</string>
+    <string name="ask_who_message">¿A quién se lo mando?</string>
+    <string name="tool_timer_cancelled">Cancelo el temporizador.</string>
+    <string name="tool_alarm_cancelled">Quito la alarma.</string>
+    <string name="tool_dnd_on">No molestar activado.</string>
+    <string name="tool_dnd_off">No molestar desactivado.</string>
+    <string name="perm_dnd">Necesito permiso para cambiar el modo no molestar. Te he abierto el ajuste: activa Nico.</string>
+    <string name="tool_calc">Son %1$s.</string>
+    <string name="tool_calc_unknown">No he entendido la cuenta.</string>
+    <string name="tool_notifications_none">No tienes notificaciones.</string>
+    <string name="ui_location">Ubicación</string>
+    <string name="ui_location_sub">Aproximada, para el tiempo donde estás</string>
+    <string name="ui_dnd">No molestar</string>
+    <string name="ui_dnd_sub">Para que Nico pueda activarlo y desactivarlo</string>
 </resources>

@@ -1,5 +1,5 @@
 {
-  "_comment": "Single source of truth for the router's tool surface. Names are snake_case as LiteRT-LM exposes the Kotlin @Tool functions. Every argument is a span copied from the utterance or a small enum; code does all arithmetic. 'obsidian' tools are declared only when the user enables them. A call may leave out required arguments the user did not say; the app then asks for them and routes the answer with the previous utterance as context (one line each).",
+  "_comment": "Single source of truth for the router's tool surface. Names are snake_case as LiteRT-LM exposes the Kotlin @Tool functions. Every argument is a span copied from the utterance or a small enum; code does all arithmetic (calculate, like answer_web, takes the utterance itself). 'obsidian' tools are declared only when the user enables them. A call may leave out required arguments the user did not say; the app then asks for them and routes the answer with the previous utterance as context (one line each).",
   "core": [
     {
       "type": "function",
@@ -429,6 +429,121 @@
           "required": [
             "query"
           ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "description": "Tell the weather or forecast, here or in a place.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "place": {
+              "type": "string",
+              "description": "Town or city, as spoken."
+            },
+            "day": {
+              "type": "string",
+              "enum": [
+                "today",
+                "tomorrow",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "send_message",
+        "description": "Write a text message to a contact.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Contact name as spoken."
+            },
+            "text": {
+              "type": "string",
+              "description": "The message, as spoken."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "cancel_timer",
+        "description": "Cancel the running timer.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "cancel_alarm",
+        "description": "Cancel or turn off an alarm.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "set_do_not_disturb",
+        "description": "Turn do not disturb on or off.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "on"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate",
+        "description": "Work out a sum, product, division, percentage or square root.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_notifications",
+        "description": "Read the latest notifications and messages aloud.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
         }
       }
     },

@@ -8,8 +8,9 @@ Guidance for agents working in this repo. Keep it accurate: it has drifted badly
 Nico is an on-device voice assistant for Android. A request is typed, held-to-talk in the app, said
 through the system assist gesture, or said after "Nico" (opt-in wake word). Three local models
 handle it: Parakeet TDT v3 (speech-to-text) → a fine-tuned FunctionGemma 270M router (one tool call
-per utterance) → a Piper voice (speech). Six languages: en, es, pt, fr, de, it. Outbound network:
-model downloads, and Wikipedia for `answer_web` while web answers are enabled.
+per utterance) → Supertonic 3 (speech). Six languages: en, es, pt, fr, de, it. Outbound network:
+model downloads; Wikipedia (`answer_web`) and Open-Meteo (`get_weather`) while "Internet answers" is
+on; Shazam (`now_playing`, a fingerprint, not audio) while "Recognise songs" is on.
 
 ## Repository layout
 
@@ -43,18 +44,20 @@ onboarding, voice services), `di/`.
 A turn: `ChatViewModel` / `NicoVoiceInteractionSession` / `WakeWordService` →
 `ModelRepositoryImpl.runInference` (transcribes audio with `SpeechToText`, strips a leading "Nico",
 sets the reply language with `AppLanguage.follow`) → `RouterModel.generate` → `ToolDispatcher.run`
-→ the tool's sentence → `AndroidTtsEngine` (Piper via `PiperVoice`, platform TTS as fallback).
+→ the tool's sentence → `AndroidTtsEngine` (`PiperVoice`: Supertonic, else Piper, else platform TTS).
 
 ## Router (`data/local/RouterModel.kt`)
 
 - LiteRT-LM on **CPU only**: 270M bundles emit `<pad>` on the GPU backend.
 - A fresh `Conversation` per utterance, greedy sampling. The only memory: a request within 2 min of
   the previous one is sent as `previous\nnew` (`routerInput`); the data teaches both following it and
-  ignoring an unrelated line. A call may omit required args; `ToolDispatcher` then asks (`ask_*`).
+  ignoring an unrelated line. Routed alone first, again with the previous line only when needed
+  (`needsContext`). A call may omit required args; `ToolDispatcher` then asks (`ask_*`).
 - The prompt carries **no tool declarations**: the fine-tune memorised the tool set, which keeps a
   request near 50 tokens. The developer text must match training exactly (`routerInstruction`,
   `finetune/train.py` `render`), or accuracy collapses.
-- Anything that is not a call goes to `answer_web` with the raw utterance.
+- Anything that is not a call goes to `answer_web` with the raw utterance; `calculate` also gets the
+  raw utterance (`Calculator.kt` does the sum), never model output.
 - `generationLock` serializes turns across chat, overlay, wake word and benchmark.
 - Current bundle `multi-v6` fails the `eval.py` gates: on transcribed speech tool 91-96%, call
   84-93%, false actions up to 6.5% (it, pt); on MASSIVE tool 91-96%, mostly play_music sent to
@@ -72,6 +75,9 @@ sets the reply language with `AppLanguage.follow`) → `RouterModel.generate` �
   131 mAh (~+3%/h), but that run had people talking and a Bluetooth spike, so the models' share is
   somewhere between ~0 and ~2%/h depending on how much speech is around. The CPU never suspends and
   Parakeet transcribes nearby conversations. Off by default.
+- Supertonic (`PiperVoice`): sentence by sentence, the next one synthesized while one plays; 4 steps
+  by default, 5 with "more natural voice". It reads characters, so `spokenNumbers` spells digits,
+  times, decimals and signs in the reply language first.
 - `AndroidTtsEngine` initializes lazily; init failure or a 5 s timeout marks TTS unavailable and
   releases waiters. Never make a caller hang on TTS.
 
@@ -85,7 +91,7 @@ is opening a chooser the user must then drive.
 
 ## Models on the phone
 
-- Downloaded by the app: Parakeet and the Piper voice for the app language, from pinned Hugging Face
+- Downloaded by the app: Parakeet, Supertonic and the Piper voice for the app language, from pinned Hugging Face
   commits in `assets/models.manifest`, verified by size and SHA-256, written as `.part` and renamed.
 - **The router has no public URL**: push `finetune/out/<run>/model.litertlm` to
   `/sdcard/Android/data/com.nico.assistant/files/models/nico-router.litertlm`. Open the app first so

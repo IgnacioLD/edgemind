@@ -3,7 +3,9 @@ package com.nico.assistant.presentation.chat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nico.assistant.R
 import com.nico.assistant.data.local.AndroidTtsEngine
+import com.nico.assistant.data.local.AppLanguage
 import com.nico.assistant.data.local.AudioRecorder
 import com.nico.assistant.data.local.RouterModel
 import com.nico.assistant.data.local.ModelBenchmark
@@ -41,6 +43,7 @@ class ChatViewModel @Inject constructor(
     private val onboardingPreferences: OnboardingPreferences,
     private val toolPreferences: ToolPreferences,
     private val modelBenchmark: ModelBenchmark,
+    private val lang: AppLanguage,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -167,9 +170,8 @@ class ChatViewModel @Inject constructor(
         )
         // Immediate auditory ack so the user hears something *before* the long inference +
         // tool-execute + decode cycle. Without this, the user releases the mic and gets several
-        // seconds of silence before the final TTS, which feels broken. A short two-note chime
-        // (modern messenger-style) plays via AudioTrack and fires-and-forgets; the final TTS
-        // will run on top of (or after) it without conflict.
+        // seconds of silence before the final TTS, which feels broken. A short soft chime plays
+        // via AudioTrack and fires-and-forgets; the reply runs on top of (or after) it.
         tts.playConfirmChime()
         dispatchInference(conversationId, userMessage, audioPcm)
     }
@@ -328,6 +330,32 @@ class ChatViewModel @Inject constructor(
 
     // MainActivity watches the preference and starts or stops the listener.
     fun setWakeWordEnabled(enabled: Boolean) = toolPreferences.setWakeWordEnabled(enabled)
+
+    val voice: StateFlow<Int> = toolPreferences.voice
+
+    // Picking a voice says a line with it, so the choice is made by ear.
+    fun setVoice(id: Int) {
+        toolPreferences.setVoice(id)
+        tts.stop()
+        viewModelScope.launch { tts.speakReplyAndAwait(lang.text(R.string.voice_preview)) }
+    }
+
+    val webAnswers: StateFlow<Boolean> = toolPreferences.webAnswersEnabled
+
+    fun setWebAnswers(enabled: Boolean) = toolPreferences.setWebAnswersEnabled(enabled)
+
+    val appLanguage: StateFlow<String> = lang.tag
+    val spokenLanguages: StateFlow<Set<String>> = lang.spoken
+
+    fun setSpokenLanguages(tags: Set<String>) = lang.setSpoken(tags)
+
+    val songRecognition: StateFlow<Boolean> = toolPreferences.songRecognition
+
+    fun setSongRecognition(enabled: Boolean) = toolPreferences.setSongRecognition(enabled)
+
+    val naturalVoice: StateFlow<Boolean> = toolPreferences.naturalVoice
+
+    fun setNaturalVoice(enabled: Boolean) = toolPreferences.setNaturalVoice(enabled)
 
     // Takes effect on the next request: the router declares its tools per utterance.
     fun setObsidianToolsEnabled(enabled: Boolean) {

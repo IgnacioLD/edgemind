@@ -29,7 +29,8 @@ DAYS = CORE["read_agenda"]["parameters"]["properties"]["day"]["enum"]
 N = {"train": 300, "eval": 75}
 WEB_FACTOR = 5  # answer_web is the catch-all class, about 20% of the data
 TIMER_RANGE = {"seconds": [10, 15, 20, 30, 45, 50, 90], "minutes": list(range(1, 61)), "hours": [1, 2, 3, 4, 5, 6, 8]}
-QUESTIONS = {"get_time", "read_agenda", "now_playing", "battery_status", "lookup_contact", "read_note"}
+QUESTIONS = {"get_time", "read_agenda", "now_playing", "battery_status", "lookup_contact", "read_note", "get_weather",
+             "calculate", "read_notifications"}
 
 
 def part(items, split):
@@ -129,6 +130,23 @@ def fill(tool, tpl, L, split, rng):
         if tool == "append_note":
             s["text"] = pick(rng, L.NOTE_TEXT, split)
             args["text"] = s["text"]
+    elif tool == "get_weather":
+        # Both optional: "will it rain", "weather in oslo", "weather tomorrow", or both.
+        if "{place}" in tpl:
+            s["place"] = pick(rng, shared.CITIES + L.TOWNS, split)
+            args["place"] = s["place"]
+        if "{day}" in tpl:
+            day = rng.choice(DAYS)
+            s["day"] = rng.choice(L.DAYS[day])
+            args["day"] = day
+    elif tool == "send_message":
+        s["name"] = pick(rng, L.NAMES, split)
+        s["text"] = pick(rng, L.MESSAGE_TEXT, split)
+        args = {"name": s["name"]} | ({"text": s["text"]} if "{text}" in tpl else {})
+    elif tool == "calculate":
+        # No arguments: the app works the sum out from the utterance itself.
+        s = {"a": str(rng.choice([rng.randrange(2, 20), rng.randrange(10, 100), rng.randrange(100, 2000)])),
+             "b": str(rng.randrange(2, 50)), "pct": str(rng.choice([5, 10, 15, 20, 21, 25, 30, 40, 50, 75]))}
     elif tool == "answer_web":
         s = {
             "person": pick(rng, shared.PEOPLE, split),
@@ -155,7 +173,7 @@ def context_rows(L, lang, split, base):
 
     - inc: a request missing what the tool needs ("set an alarm"): the call leaves it out and the app asks.
     - ans: the answer to that question, routed with the request it completes.
-    - follow: "and tomorrow?" after "what do I have today".
+    - follow: "and tomorrow?" after "what do I have today" or "what's the weather".
     - callit: "call her" after looking up a contact's number.
     - distract: an unrelated previous line the model must ignore.
     """
@@ -172,15 +190,18 @@ def context_rows(L, lang, split, base):
     for tool, temps in L.INCOMPLETE.items():
         for _ in range(k):
             i, tpl = rng.choice(part(temps, split))
-            s, args = fill(tool, tpl, L, split, rng)
+            # Filled as if the answer were part of it, so args holds what request and answer say together.
+            s, args = fill(tool, tpl + " " + " ".join(L.ANSWER[tool]), L, split, rng)
             add("inc", f"{tool}.{i}", tpl.format(**s), tool, said(tpl, args))
             j, ans = rng.choice(part(L.ANSWER[tool], split))
             add("ans", f"{tool}.{i}.{j}", tpl.format(**s) + "\n" + ans.format(**s), tool, args)
     for tool, temps in L.FOLLOW.items():
         for _ in range(k):
-            _, prev, _ = sample(tool, L, lang, split, rng)
+            _, prev, prev_args = sample(tool, L, lang, split, rng)
             i, tpl = rng.choice(part(temps, split))
             s, args = fill(tool, tpl, L, split, rng)
+            if tool == "get_weather":  # "weather in oslo" then "and tomorrow?": still oslo
+                args = {k: v for k, v in prev_args.items() if k == "place"} | args
             add("follow", f"{tool}.{i}", prev + "\n" + tpl.format(**s), tool, args)
     for _ in range(k):
         _, prev, args = sample("lookup_contact", L, lang, split, rng)

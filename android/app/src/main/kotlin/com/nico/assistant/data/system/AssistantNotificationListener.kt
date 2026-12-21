@@ -6,16 +6,27 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
-// Empty NotificationListenerService whose only job is to be a registered, user-grantable
-// listener component. MediaSessionManager.getActiveSessions(component) requires the caller
-// to be either an enabled Notification Listener or a granted assistant — registering this
-// service is the standard way to qualify without requiring the system Assistant role.
+// A registered, user-grantable listener: MediaSessionManager.getActiveSessions(component) requires
+// the caller to be an enabled notification listener (or the system assistant), and reading
+// notifications aloud needs the bound instance.
 class AssistantNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) = Unit
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = Unit
 
+    override fun onListenerConnected() {
+        connected = this
+    }
+
+    override fun onListenerDisconnected() {
+        connected = null
+    }
+
     companion object {
+        // The bound listener while the system keeps it connected.
+        @Volatile var connected: AssistantNotificationListener? = null
+            private set
+
         fun isEnabled(context: Context): Boolean {
             val listeners = Settings.Secure.getString(
                 context.contentResolver,

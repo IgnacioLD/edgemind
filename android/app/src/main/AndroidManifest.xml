@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Permissions -->
+    <!-- The flashlight and calls are optional: the app installs on devices without them. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Wake word: an always-on microphone service with its ongoing notification. -->
@@ -18,6 +21,8 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Obsidian vault access at /sdcard/Obsidian. Scoped storage's READ_EXTERNAL_STORAGE only
          covers MediaStore-indexed files (images/audio/video) — markdown notes need broad file
          access. The user grants this from Settings; without it the Obsidian tools fail with a

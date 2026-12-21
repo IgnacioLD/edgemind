@@ -18,6 +18,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.sin
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -125,12 +127,8 @@ class AndroidTtsEngine @Inject constructor(
         tts = null
     }
 
-    // ── Confirmation chime ─────────────────────────────────────────────────────────────────
-    // Replaces the older spoken "OK" acknowledgment that played when the user released the
-    // mic. A short two-note arpeggio (A5 -> E6, perfect fifth) sounds like a modern UI ack —
-    // think iOS message-sent or chat delivered — without us having to ship a wav asset.
-    // Synthesized once into a 16-bit PCM buffer and played through AudioTrack in STATIC mode;
-    // the track is released ~250 ms after play() since each chime is one-shot.
+    // Confirmation chime: tells the user Nico has the request before the reply is ready.
+    // Synthesized once into 16-bit PCM and played one-shot through a STATIC AudioTrack.
     fun playConfirmChime() {
         try {
             val pcm = chimePcm
@@ -153,7 +151,7 @@ class AndroidTtsEngine @Inject constructor(
             chimeReleaseHandler.postDelayed({
                 runCatching { track.stop() }
                 runCatching { track.release() }
-            }, 350)
+            }, CHIME_MS + 150L)
         } catch (t: Throwable) {
             Timber.w(t, "playConfirmChime failed")
         }
@@ -163,41 +161,34 @@ class AndroidTtsEngine @Inject constructor(
 
     private val chimePcm: ShortArray by lazy { synthesizeChime() }
 
+    // A soft rising fifth, A4 then E5: each note a warm bell (the fundamental plus overtones that die
+    // out first) with a gentle attack and an exponential tail, the second struck before the first
+    // fades. Lower and quieter than a UI beep, so it confirms without startling.
     private fun synthesizeChime(): ShortArray {
-        val sampleRate = CHIME_SAMPLE_RATE
-        val note1Ms = 80
-        val note2Ms = 130
-        val gapMs = 10
-        val n1 = sampleRate * note1Ms / 1000
-        val n2 = sampleRate * note2Ms / 1000
-        val gap = sampleRate * gapMs / 1000
-        val total = n1 + gap + n2
-        val buf = ShortArray(total)
-        val attack = sampleRate * 4 / 1000      // 4 ms attack
-        val release = sampleRate * 30 / 1000    // 30 ms release tail
-        val amp = 0.32                          // headroom; keep it pleasant, not jarring
-
-        fun env(i: Int, len: Int): Double {
-            val a = if (i < attack) i.toDouble() / attack else 1.0
-            val r = if (i > len - release) (len - i).toDouble() / release else 1.0
-            return a.coerceAtMost(1.0) * r.coerceAtLeast(0.0)
+        val rate = CHIME_SAMPLE_RATE
+        val total = rate * CHIME_MS / 1000
+        val mix = DoubleArray(total)
+        for ((startMs, hz) in listOf(0 to 440.0, 90 to 659.25)) {
+            val start = rate * startMs / 1000
+            for (i in 0 until total - start) {
+                val t = i.toDouble() / rate
+                val tone = sin(2 * PI * hz * t) +
+                    0.3 * sin(4 * PI * hz * t) * exp(-t / 0.05) +
+                    0.1 * sin(6 * PI * hz * t) * exp(-t / 0.03)
+                mix[start + i] += tone * minOf(1.0, t / 0.012) * exp(-t / 0.11)
+            }
         }
-
-        // A5 = 880 Hz
-        for (i in 0 until n1) {
-            val s = sin(2.0 * PI * 880.0 * i / sampleRate) * env(i, n1) * amp
-            buf[i] = (s * Short.MAX_VALUE).toInt().toShort()
+        val gain = CHIME_PEAK / mix.maxOf { abs(it) }
+        val fade = rate * 0.02
+        return ShortArray(total) { i ->
+            (mix[i] * gain * minOf(1.0, (total - i) / fade) * Short.MAX_VALUE).toInt().toShort()
         }
-        // E6 = 1318.5 Hz (perfect fifth above A5)
-        for (i in 0 until n2) {
-            val s = sin(2.0 * PI * 1318.5 * i / sampleRate) * env(i, n2) * amp
-            buf[n1 + gap + i] = (s * Short.MAX_VALUE).toInt().toShort()
-        }
-        return buf
     }
 
     private companion object {
         const val CHIME_SAMPLE_RATE = 44_100
+        const val CHIME_MS = 420
+        const val CHIME_PEAK = 0.2
         // Upper bound on TTS initialisation. Real devices report back in well under a second.
         const val INIT_TIMEOUT_MS = 5_000L
         // Safety net for an engine that accepts speak() but never fires onDone. Long enough for

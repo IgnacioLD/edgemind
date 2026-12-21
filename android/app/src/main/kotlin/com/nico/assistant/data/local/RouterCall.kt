@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.nico.assistant.data.local
 
+import com.nico.assistant.data.tool.missing
+
 // The router's wire format. The developer text must stay byte-identical to what finetune/train.py
 // renders with --bare: the model has memorised its tools and was never shown anything else, so a
 // changed word here costs accuracy silently.
@@ -20,6 +22,14 @@ internal fun routerInput(previous: String?, previousAt: Long, prompt: String, no
     val request = prompt.oneLine()
     return if (previous != null && now - previousAt in 0..CONTEXT_WINDOW_MS) "${previous.oneLine()}\n$request" else request
 }
+
+// The model copies from the context line even into a request that stands on its own ("Jeremy
+// Yoigo's number" after "Jeremy Hermano's number"), so a request is routed alone first and again with
+// context only when Nico just asked a question, or when alone it maps to no tool or to a call that
+// lacks a declared argument ("and tomorrow?", "call her").
+internal fun needsContext(previousAsked: Boolean, alone: RouterCall?): Boolean =
+    previousAsked || alone == null || alone.name == "answer_web" ||
+        missing(alone.name, alone.args, declaredOnly = true) != null
 
 private fun String.oneLine(): String = replace(Regex("\\s+"), " ").trim()
 

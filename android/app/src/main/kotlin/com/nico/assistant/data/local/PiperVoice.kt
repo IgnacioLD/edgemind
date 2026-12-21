@@ -5,11 +5,16 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,26 +24,29 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// Neural voice: a Piper model run through sherpa-onnx, one per language, played as it is
-// synthesized. speak() returns when the audio has actually finished playing, which is what lets
+// Neural voice through sherpa-onnx, played as it is synthesized: Supertonic 3 (one model, the
+// language passed per request) when downloaded, otherwise the Piper model of the reply language. speak() returns when the audio has actually finished playing, which is what lets
 // the voice overlay reopen the microphone at the right moment.
 @Singleton
 class PiperVoice @Inject constructor(
     private val files: ModelFileManager,
     private val lang: AppLanguage,
+    private val prefs: ToolPreferences,
 ) {
     private val lock = Mutex()
     private var loaded: Pair<String, OfflineTts>? = null
     @Volatile private var stopped = false
     @Volatile private var track: AudioTrack? = null
 
-    fun isAvailable(): Boolean = model(lang.replyTag) != null
+    fun isAvailable(): Boolean = files.isSupertonicPresent() || model(lang.replyTag) != null
 
     suspend fun speak(text: String) = withContext(Dispatchers.Default) {
         lock.withLock {
             stopped = false
             val started = System.currentTimeMillis()
-            val tts = load(lang.replyTag) ?: return@withLock
+            val tag = lang.replyTag
+            val supertonic = files.isSupertonicPresent()
+            val tts = (if (supertonic) loadSupertonic() else load(tag)) ?: return@withLock
             val out = AudioTrack(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANT)
@@ -70,7 +78,27 @@ class PiperVoice @Inject constructor(
                         return if (stopped) 0 else 1
                     }
                 }
-                tts.generateWithCallback(text, 0, 1.0f, onSamples)
+                if (supertonic) {
+                    // Supertonic hands back a whole chunk at once, so synthesize sentence by sentence
+                    // on one thread while another plays: the first sentence sounds while the next is made.
+                    val config = GenerationConfig(sid = prefs.voice.value, numSteps = steps(), extra = mapOf("lang" to tag))
+                    val audio = Channel<FloatArray>(Channel.UNLIMITED)
+                    coroutineScope {
+                        launch {
+                            try {
+                                for (sentence in sentences(spokenNumbers(text, tag, speller(tag)))) {
+                                    if (stopped) break
+                                    audio.send(tts.generateWithConfig(sentence, config).samples)
+                                }
+                            } finally {
+                                audio.close()
+                            }
+                        }
+                        for (samples in audio) onSamples(samples)
+                    }
+                } else {
+                    tts.generateWithCallback(text, 0, 1.0f, onSamples)
+                }
                 // write() returns once the samples are queued; wait for them to leave the speaker.
                 while (!stopped && out.playbackHeadPosition < frames) delay(20)
             } finally {
@@ -88,6 +116,32 @@ class PiperVoice @Inject constructor(
 
     private fun model(tag: String): File? = files.voiceDir(tag).let { dir ->
         dir.listFiles { f -> f.extension == "onnx" }?.firstOrNull()?.takeIf { File(dir, "tokens.txt").exists() }
+    }
+
+    private fun loadSupertonic(): OfflineTts? {
+        loaded?.let { (current, tts) -> if (current == SUPERTONIC) return tts else tts.release() }
+        loaded = null
+        val dir = files.supertonicDir
+        val started = System.currentTimeMillis()
+        return OfflineTts(
+            config = OfflineTtsConfig(
+                model = OfflineTtsModelConfig(
+                    supertonic = OfflineTtsSupertonicModelConfig(
+                        durationPredictor = File(dir, "duration_predictor.int8.onnx").absolutePath,
+                        textEncoder = File(dir, "text_encoder.int8.onnx").absolutePath,
+                        vectorEstimator = File(dir, "vector_estimator.int8.onnx").absolutePath,
+                        vocoder = File(dir, "vocoder.int8.onnx").absolutePath,
+                        ttsJson = File(dir, "tts.json").absolutePath,
+                        unicodeIndexer = File(dir, "unicode_indexer.bin").absolutePath,
+                        voiceStyle = File(dir, "voice.bin").absolutePath,
+                    ),
+                    numThreads = SUPERTONIC_THREADS,
+                ),
+            ),
+        ).also {
+            Timber.i("Supertonic ready in ${System.currentTimeMillis() - started}ms, ${it.numSpeakers()} voices")
+            loaded = SUPERTONIC to it
+        }
     }
 
     private fun load(tag: String): OfflineTts? {
@@ -108,4 +162,23 @@ class PiperVoice @Inject constructor(
             ),
         ).also { loaded = tag to it }
     }
+
+    private var spellers = mapOf<String, (Long, Boolean) -> String>()
+
+    private fun speller(tag: String) = spellers[tag] ?: icuSpeller(tag).also { spellers = spellers + (tag to it) }
+
+    private fun steps(): Int = if (prefs.naturalVoice.value) NATURAL_STEPS else FAST_STEPS
+
+    private companion object {
+        const val SUPERTONIC = "supertonic"
+        // Denoising steps: 4 starts speaking in about 1-2 s on a Galaxy S22; 5 sounds fuller and
+        // takes about 2.5 s. Fewer than 4 sounds broken.
+        const val FAST_STEPS = 4
+        const val NATURAL_STEPS = 5
+        const val SUPERTONIC_THREADS = 4
+    }
 }
+
+// A reply split after each . ! ? or ellipsis, so the first sentence can play while the rest is made.
+internal fun sentences(text: String): List<String> =
+    text.split(Regex("(?<=[.!?…])\\s+")).map { it.trim() }.filter { it.isNotEmpty() }

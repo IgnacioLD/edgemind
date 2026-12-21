@@ -10,6 +10,10 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 class ToolDispatcherTest {
@@ -24,7 +28,7 @@ class ToolDispatcherTest {
         on { text(R.string.ask_reminder_when) } doReturn "when?"
         on { text(R.string.ask_who_call) } doReturn "who?"
     }
-    private val dispatcher = ToolDispatcher(system, mock(), mock(), mock(), mock(), lang)
+    private val dispatcher = ToolDispatcher(system, mock(), mock(), mock(), mock(), mock(), lang)
 
     // The model is trained on finetune/tools.json. A tool declared there without a handler here (or
     // the reverse) is a call the app cannot run.
@@ -33,6 +37,17 @@ class ToolDispatcherTest {
         val declared = Regex("\"name\"\\s*:\\s*\"(\\w+)\"")
             .findAll(File("../../finetune/tools.json").readText()).map { it.groupValues[1] }.toSet()
         assertThat(dispatcher.names).isEqualTo(declared)
+    }
+
+    @Test
+    fun `required arguments match the declared tools`() {
+        val root = Json.parseToJsonElement(File("../../finetune/tools.json").readText()).jsonObject
+        val fromJson = listOf("core", "obsidian").flatMap { root.getValue(it).jsonArray }.associate { tool ->
+            val f = tool.jsonObject.getValue("function").jsonObject
+            f.getValue("name").jsonPrimitive.content to
+                (f["parameters"]?.jsonObject?.get("required")?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList())
+        }.filterValues { it.isNotEmpty() }
+        assertThat(REQUIRED).isEqualTo(fromJson)
     }
 
     @Test

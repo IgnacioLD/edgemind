@@ -25,4 +25,10 @@ class LanguageIdTest {
         assertThat(detectLanguage(table, "pausa", preferred = "es")).isEqualTo("es")
         assertThat(detectLanguage(table, "pausa", preferred = "it")).isEqualTo("it")
     }
+
+    @Test
+    fun `only answers in the languages the user speaks`() {
+        assertThat(detectLanguage(table, "quelle heure est-il", preferred = "es", allowed = setOf("es", "en"))).isIn(setOf("es", "en"))
+        assertThat(detectLanguage(table, "che ore sono", preferred = "es", allowed = setOf("es"))).isEqualTo("es")
+    }
 }

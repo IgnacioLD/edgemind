@@ -82,7 +82,7 @@ class ChatViewModelTest {
             flowOf(InferenceResult.Loading)
         )
 
-        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark)
+        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark, mock())
         advanceUntilIdle()
 
         // When
@@ -107,7 +107,7 @@ class ChatViewModelTest {
             flowOf(InferenceResult.Loading)
         )
 
-        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark)
+        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark, mock())
         advanceUntilIdle()
 
         // When
@@ -136,7 +136,7 @@ class ChatViewModelTest {
             )
         )
 
-        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark)
+        viewModel = ChatViewModel(sendMessageUseCase, createConversationUseCase, modelAvailability, audioRecorder, tts, gemma, onboardingPreferences, toolPreferences, modelBenchmark, mock())
         advanceUntilIdle()
 
         // When

@@ -1,4 +1,12 @@
 # path under the models directory | URL (pinned to a commit, so content never changes) | bytes | sha256
+# Supertonic 3: one voice model for every language (OpenRAIL-M weights); Piper is the fallback.
+supertonic/duration_predictor.int8.onnx|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/duration_predictor.int8.onnx|3700147|c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db
+supertonic/text_encoder.int8.onnx|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/text_encoder.int8.onnx|36416150|c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff
+supertonic/vector_estimator.int8.onnx|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/vector_estimator.int8.onnx|78400833|20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd
+supertonic/vocoder.int8.onnx|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/vocoder.int8.onnx|25991073|e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152
+supertonic/tts.json|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/tts.json|8253|42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09
+supertonic/unicode_indexer.bin|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/unicode_indexer.bin|262144|8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30
+supertonic/voice.bin|https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/voice.bin|517168|67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8
 # Voices: only voice-<language>/ for the app language is downloaded.
 parakeet/encoder.int8.onnx|https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/encoder.int8.onnx|652282294|1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479
 parakeet/decoder.int8.onnx|https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/decoder.int8.onnx|11845274|0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5

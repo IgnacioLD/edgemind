@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 // The language Nico answers in. The app language is the device language when it is supported,
-// English otherwise; a request in another supported language is answered in that language.
+// English otherwise; a request in another language the user speaks (`spoken`) is answered in it.
 // Everything the assistant says comes from string resources resolved here, because the router
 // model only picks a tool and never writes prose.
 @Singleton
@@ -29,6 +29,12 @@ class AppLanguage @Inject constructor(
     )
     val tag: StateFlow<String> = _tag.asStateFlow()
 
+    // The languages replies may switch to; the app language always counts.
+    private val _spoken = MutableStateFlow(
+        prefs.getStringSet(SPOKEN_KEY, null)?.filter { it in SUPPORTED }?.toSet() ?: SUPPORTED.toSet(),
+    )
+    val spoken: StateFlow<Set<String>> = _spoken.asStateFlow()
+
     // Language of the last request, when it could be told; replies and the voice follow it.
     @Volatile private var heard: String? = null
     private val words: Map<String, FloatArray> by lazy {
@@ -39,7 +45,7 @@ class AppLanguage @Inject constructor(
     val locale: Locale get() = Locale.forLanguageTag(replyTag)
 
     fun follow(request: String) {
-        heard = detectLanguage(words, request, _tag.value)
+        heard = detectLanguage(words, request, _tag.value, _spoken.value + _tag.value)
         Timber.i("Reply language: $replyTag")
     }
 
@@ -47,6 +53,12 @@ class AppLanguage @Inject constructor(
         require(tag in SUPPORTED) { "Unsupported language $tag" }
         prefs.edit().putString(KEY, tag).apply()
         _tag.value = tag
+    }
+
+    fun setSpoken(tags: Set<String>) {
+        val valid = tags.filter { it in SUPPORTED }.toSet()
+        prefs.edit().putStringSet(SPOKEN_KEY, valid).apply()
+        _spoken.value = valid
     }
 
     fun text(@StringRes id: Int, vararg args: Any): String = localized().getString(id, *args)
@@ -60,6 +72,7 @@ class AppLanguage @Inject constructor(
     companion object {
         val SUPPORTED = listOf("en", "es", "pt", "fr", "de", "it")
         private const val KEY = "language"
+        private const val SPOKEN_KEY = "spoken"
     }
 }
 
@@ -70,8 +83,14 @@ internal fun parseLanguageTable(lines: Sequence<String>): Map<String, FloatArray
     }
 
 // Sums each word's log-probability per language (table built by finetune/gen/langid.py, columns in
-// AppLanguage.SUPPORTED order). Returns null when no word is known, so the caller keeps its default.
-internal fun detectLanguage(table: Map<String, FloatArray>, text: String, preferred: String): String? {
+// AppLanguage.SUPPORTED order), among the `allowed` ones. Returns null when no word is known, so the
+// caller keeps its default.
+internal fun detectLanguage(
+    table: Map<String, FloatArray>,
+    text: String,
+    preferred: String,
+    allowed: Set<String> = AppLanguage.SUPPORTED.toSet(),
+): String? {
     val score = FloatArray(AppLanguage.SUPPORTED.size)
     var known = 0
     for (word in Regex("\\p{L}+").findAll(text.lowercase()).map { it.value }) {
@@ -82,7 +101,8 @@ internal fun detectLanguage(table: Map<String, FloatArray>, text: String, prefer
     if (known == 0) return null
     // Spanish/Portuguese/Italian share short commands word for word; lean to the app language.
     AppLanguage.SUPPORTED.indexOf(preferred).takeIf { it >= 0 }?.let { score[it] += PREFERRED_BONUS }
-    return AppLanguage.SUPPORTED[score.indices.maxBy { score[it] }]
+    return AppLanguage.SUPPORTED.indices.filter { AppLanguage.SUPPORTED[it] in allowed }.maxByOrNull { score[it] }
+        ?.let { AppLanguage.SUPPORTED[it] }
 }
 
 private const val PREFERRED_BONUS = 1.5f

@@ -40,6 +40,23 @@ class ContactsTools @Inject constructor(
         }
     }
 
+    // Opens the messaging app with the text written in; the user sends it. A misheard word or the
+    // wrong namesake never goes out unseen.
+    fun sendMessage(name: String, text: String): String {
+        if (!granted(Manifest.permission.READ_CONTACTS)) return lang.text(R.string.perm_contacts)
+        val (displayName, phones) = find(name) ?: return lang.text(R.string.tool_contact_none, name)
+        val number = phones.firstOrNull() ?: return lang.text(R.string.tool_contact_no_number, displayName)
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
+            .putExtra("sms_body", text)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            lang.text(R.string.tool_message_ready, displayName)
+        } catch (e: ActivityNotFoundException) {
+            lang.text(R.string.tool_failed)
+        }
+    }
+
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 

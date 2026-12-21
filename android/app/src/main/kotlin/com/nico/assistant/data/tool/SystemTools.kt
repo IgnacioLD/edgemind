@@ -1,6 +1,7 @@
 package com.nico.assistant.data.tool
 
-import android.app.SearchManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -9,18 +10,24 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
+import android.os.Build
 import android.provider.AlarmClock
+import android.provider.Settings
 import com.nico.assistant.R
 import com.nico.assistant.data.local.AppLanguage
 import com.nico.assistant.data.local.ToolPreferences
+import com.nico.assistant.data.system.AssistantNotificationListener
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.json.JSONObject
 import java.io.IOException
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.text.NumberFormat
 import java.time.format.FormatStyle
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,6 +64,58 @@ class SystemTools @Inject constructor(
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
         if (!start(intent)) return lang.text(R.string.tool_no_clock_app)
         return lang.text(R.string.tool_alarm_set, clock(LocalTime.of(hour, minute)))
+    }
+
+    // The clock app does the cancelling; on most phones it cancels at once, on some it asks which.
+    fun cancelTimer(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return lang.text(R.string.tool_failed)
+        return if (start(Intent(AlarmClock.ACTION_DISMISS_TIMER))) lang.text(R.string.tool_timer_cancelled) else lang.text(R.string.tool_failed)
+    }
+
+    fun cancelAlarm(): String {
+        val intent = Intent(AlarmClock.ACTION_DISMISS_ALARM)
+            .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_NEXT)
+        return if (start(intent)) lang.text(R.string.tool_alarm_cancelled) else lang.text(R.string.tool_failed)
+    }
+
+    // Needs the special "do not disturb access", which only the system settings screen grants.
+    fun setDoNotDisturb(on: Boolean): String {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.isNotificationPolicyAccessGranted) {
+            start(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            return lang.text(R.string.perm_dnd)
+        }
+        manager.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+        return lang.text(if (on) R.string.tool_dnd_on else R.string.tool_dnd_off)
+    }
+
+    fun calculate(utterance: String): String {
+        val result = solveSum(utterance) ?: return lang.text(R.string.tool_calc_unknown)
+        val rounded = BigDecimal(result).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros()
+        val formatted = NumberFormat.getNumberInstance(lang.locale).apply { isGroupingUsed = false; maximumFractionDigits = 2 }
+            .format(rounded)
+        return lang.text(R.string.tool_calc, formatted)
+    }
+
+    // The newest notifications, app and sender first: "WhatsApp, Ana: I'm on my way."
+    fun readNotifications(): String {
+        if (!AssistantNotificationListener.isEnabled(context)) return lang.text(R.string.perm_notifications)
+        val listener = AssistantNotificationListener.connected ?: return lang.text(R.string.tool_failed)
+        val items = listener.activeNotifications.orEmpty()
+            .filter { it.isClearable && it.packageName != context.packageName && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+            .sortedByDescending { it.postTime }
+            .mapNotNull { sbn ->
+                val extras = sbn.notification.extras
+                val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty().take(MAX_NOTIFICATION_CHARS)
+                if (title.isBlank() && text.isBlank()) return@mapNotNull null
+                val app = runCatching {
+                    context.packageManager.run { getApplicationLabel(getApplicationInfo(sbn.packageName, 0)).toString() }
+                }.getOrDefault("")
+                listOf(app, title).filter { it.isNotBlank() }.distinct().joinToString(", ") + if (text.isBlank()) "." else ": ${text.trimEnd('.')}."
+            }
+            .take(MAX_NOTIFICATIONS)
+        return if (items.isEmpty()) lang.text(R.string.tool_notifications_none) else items.joinToString(" ")
     }
 
     fun getTime(): String {
@@ -132,31 +191,32 @@ class SystemTools @Inject constructor(
 
     // The catch-all: anything that is not one of Nico's actions. Answers from the Wikipedia of the
     // user's language, which leaves the device, so it has its own switch.
-    // shortcut: only "who/what is X" questions get a good answer; add dedicated tools (weather,
-    // maths) when they are asked for.
+    // shortcut: only "who/what is X" questions get a good answer.
+    // Reads the start of the best Wikipedia article aloud; never hands off to the browser. The
+    // question words go before searching: "who was Napoleon" finds Napoleon, not a namesake.
     fun answerWeb(query: String): String {
         if (!prefs.webAnswersEnabled.value) return lang.text(R.string.tool_web_off)
         val host = "https://${lang.replyTag}.wikipedia.org"
         return try {
-            val key = getJson("$host/w/rest.php/v1/search/page?limit=1&q=${Uri.encode(query)}")
-                .optJSONArray("pages")?.optJSONObject(0)?.optString("key").orEmpty()
-            val extract = if (key.isEmpty()) "" else getJson("$host/api/rest_v1/page/summary/${Uri.encode(key)}").optString("extract")
-            if (extract.isBlank()) searchInBrowser(query) else extract.split(SENTENCE_END).take(2).joinToString(" ")
+            val keys = getJson("$host/w/rest.php/v1/search/page?limit=3&q=${Uri.encode(searchTerms(query, lang.replyTag))}")
+                .optJSONArray("pages")?.let { pages -> (0 until pages.length()).map { pages.optJSONObject(it).optString("key") } }
+                .orEmpty().filter { it.isNotEmpty() }
+            val extract = keys.asSequence()
+                .map { getJson("$host/api/rest_v1/page/summary/${Uri.encode(it)}") }
+                .firstOrNull { it.optString("type") != "disambiguation" && it.optString("extract").isNotBlank() }
+                ?.optString("extract")
+            extract?.split(SENTENCE_END)?.take(2)?.joinToString(" ") ?: lang.text(R.string.tool_web_none)
         } catch (e: IOException) {
             lang.text(R.string.tool_web_offline)
         }
-    }
-
-    private fun searchInBrowser(query: String): String {
-        start(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))
-        return lang.text(R.string.tool_web_none)
     }
 
     private fun getJson(url: String): JSONObject {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 4_000
         conn.readTimeout = 4_000
-        conn.setRequestProperty("User-Agent", "Nico/2 (Android voice assistant)")
+        // Wikimedia asks clients to name themselves with a contact, and throttles anonymous ones.
+        conn.setRequestProperty("User-Agent", "Nico/2 (https://github.com/IgnacioLD/edgemind; Android voice assistant)")
         try {
             if (conn.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return JSONObject()
             if (conn.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${conn.responseCode}")
@@ -180,5 +240,7 @@ class SystemTools @Inject constructor(
     private companion object {
         val SENTENCE_END = Regex("(?<=[.!?])\\s+")
         const val GOOGLE_MAPS = "com.google.android.apps.maps"
+        const val MAX_NOTIFICATIONS = 5
+        const val MAX_NOTIFICATION_CHARS = 140
     }
 }

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="suggestion_timer">Mets un minuteur de 5 minutes</string>
+    <string name="suggestion_calendar">Qu\'est-ce que j\'ai dans mon agenda aujourd\'hui ?</string>
+    <string name="suggestion_weather">Quel temps fait-il ?</string>
+    <string name="suggestion_now_playing">Quelle chanson passe ?</string>
 
     <!-- Spoken tool replies. The router model never writes prose, so every reply lives here. -->
     <string name="tool_timer_set">Minuteur de %1$s lancé.</string>
@@ -33,6 +37,8 @@
     <string name="tool_maps_no_app">Aucune application de cartes sur ce téléphone ne peut faire ça.</string>
     <string name="tool_music_no_app">Aucune application de musique sur ce téléphone ne peut lire ça.</string>
     <string name="tool_music_nothing">Rien n\'est en cours de lecture.</string>
+    <string name="tool_song_unknown">Je n\'ai pas reconnu la chanson.</string>
+    <string name="perm_microphone">J\'ai besoin du micro pour écouter. Ouvre Nico pour l\'autoriser.</string>
     <string name="tool_music_paused">En pause.</string>
     <string name="tool_music_resumed">Je reprends.</string>
     <string name="tool_music_next">Morceau suivant.</string>
@@ -52,7 +58,7 @@
     <string name="tool_contact_no_number">%1$s n\'a pas de numéro de téléphone.</string>
     <string name="tool_contact">%1$s : %2$s.</string>
     <string name="tool_web_none">Je n\'ai pas trouvé de réponse à ça.</string>
-    <string name="tool_web_off">Les réponses web sont désactivées.</string>
+    <string name="tool_web_off">Les réponses d\'internet sont désactivées. Tu peux les activer dans les Réglages.</string>
     <string name="tool_web_offline">Je n\'arrive pas à accéder à internet pour le moment.</string>
     <string name="tool_note_added">Ajouté à %1$s.</string>
     <string name="tool_note_missing">Je n\'ai pas trouvé de note appelée %1$s.</string>
@@ -116,9 +122,9 @@
     <string name="ui_calendar">Calendrier</string>
     <string name="ui_calendar_sub">Consulter ton agenda, ajouter des événements et des rappels</string>
     <string name="ui_contacts">Contacts</string>
-    <string name="ui_contacts_sub">Chercher des numéros et appeler</string>
-    <string name="ui_music">Contrôle de la musique</string>
-    <string name="ui_music_sub">Accès aux notifications, pour savoir ce qui est joué</string>
+    <string name="ui_contacts_sub">Chercher des numéros, appeler et écrire des messages</string>
+    <string name="ui_music">Musique et notifications</string>
+    <string name="ui_music_sub">Accès aux notifications, pour savoir ce qui est joué et te lire tes notifications</string>
     <string name="ui_assistant">Assistant par défaut</string>
     <string name="ui_assistant_sub">Le geste de l\'assistant ouvre Nico</string>
     <string name="ui_vault">Coffre Obsidian</string>
@@ -126,6 +132,20 @@
     <string name="ui_notes">Notes</string>
     <string name="ui_notes_sub">Autorise Nico à lire et compléter tes notes Obsidian</string>
     <string name="ui_wake_sub">Dis « Nico » puis ta demande, sans les mains. Garde le micro actif et consomme plus de batterie.</string>
+    <string name="ui_natural_voice">Voix plus naturelle</string>
+    <string name="ui_natural_voice_sub">Sonne mieux, mais met un peu plus de temps à répondre. Conseillé sur les téléphones récents.</string>
+    <string name="ui_web">Réponses d\'internet</string>
+    <string name="ui_web_sub">Les questions vont à Wikipédia et la météo à Open-Meteo. Seul le texte de la demande est envoyé, jamais l\'audio.</string>
+    <string name="ui_song">Reconnaître les chansons</string>
+    <string name="ui_song_sub">Quand tu demandes quelle chanson passe, Nico écoute quelques secondes et interroge Shazam. Seule une empreinte du son est envoyée, jamais l\'audio.</string>
+    <string name="ui_languages">Langues</string>
+    <string name="ui_languages_sub">Nico te répond dans la langue que tu lui parles, si elle est cochée. La langue de l\'appli l\'est toujours.</string>
+    <string name="ui_voice">Voix</string>
+    <string name="ui_voice_sub">Touchez une voix pour l\'écouter.</string>
+    <string name="ui_voice_man">Homme %d</string>
+    <string name="ui_voice_woman">Femme %d</string>
+    <string name="voice_preview">Bonjour, je suis Nico. Que puis-je faire pour toi ?</string>
+    <string name="ui_done">OK</string>
     <string name="ui_section_advanced">Avancé</string>
     <string name="ui_replay">Relancer la configuration</string>
     <string name="ui_replay_sub">Repasser par les étapes de départ</string>
@@ -134,7 +154,7 @@
     <string name="ui_app_settings">Réglages de l\'app</string>
     <string name="ui_app_settings_sub">Autorisations et notifications Android</string>
     <string name="ui_section_about">À propos</string>
-    <string name="ui_about_body">La voix, les commandes et les réponses parlées sont traitées sur ce téléphone. Les réponses web viennent de Wikipédia.</string>
+    <string name="ui_about_body">La voix, les commandes et les réponses parlées sont traitées sur ce téléphone. Les réponses web viennent de Wikipédia, la météo d\'Open-Meteo et la reconnaissance de chansons de Shazam.</string>
     <string name="ui_pill_granted">Accordé</string>
     <string name="ui_pill_active">Actif</string>
     <string name="ui_pill_required">Requis</string>
@@ -161,6 +181,35 @@
     <string name="ui_open_settings">Ouvrir les réglages</string>
     <string name="ui_skip">Passer</string>
     <string name="ui_cal_contacts">Calendrier et contacts</string>
-    <string name="ui_cal_contacts_body">Facultatif. Permet à Nico de consulter ou créer des événements et des rappels, de chercher des contacts et de les appeler à ta demande. Tu pourras les accorder plus tard dans les Réglages.</string>
+    <string name="ui_cal_contacts_body">Facultatif. Permet à Nico de consulter ou créer des événements et des rappels, de chercher des contacts, de les appeler ou de leur écrire à ta demande, et d\'utiliser ta position approximative pour la météo. Tu pourras les accorder plus tard dans les Réglages.</string>
     <string name="ui_grant">Autoriser l\'accès</string>
+    <string name="tool_weather_now">En ce moment %1$d degrés, %2$s. Aujourd\'hui entre %3$d et %4$d, %5$d%% de risque de pluie.</string>
+    <string name="tool_weather_day">%1$s : %2$s, entre %3$d et %4$d degrés, %5$d%% de risque de pluie.</string>
+    <string name="tool_weather_in">À %1$s : %2$s</string>
+    <string name="tool_weather_where">Je ne sais pas où tu es. Dis-moi la ville.</string>
+    <string name="tool_weather_place_unknown">Je ne trouve pas %1$s.</string>
+    <string name="perm_location">J\'ai besoin de ta position pour la météo. Ouvre Nico pour l\'autoriser, ou dis-moi la ville.</string>
+    <string name="weather_clear">ciel dégagé</string>
+    <string name="weather_partly_cloudy">quelques nuages</string>
+    <string name="weather_cloudy">nuageux</string>
+    <string name="weather_fog">brouillard</string>
+    <string name="weather_drizzle">bruine</string>
+    <string name="weather_rain">pluie</string>
+    <string name="weather_snow">neige</string>
+    <string name="weather_storm">orages</string>
+    <string name="tool_message_ready">Le message pour %1$s est prêt. Appuie sur envoyer.</string>
+    <string name="ask_message_what">Qu\'est-ce que j\'écris ?</string>
+    <string name="ask_who_message">À qui je l\'envoie ?</string>
+    <string name="tool_timer_cancelled">J\'annule le minuteur.</string>
+    <string name="tool_alarm_cancelled">J\'arrête l\'alarme.</string>
+    <string name="tool_dnd_on">Ne pas déranger activé.</string>
+    <string name="tool_dnd_off">Ne pas déranger désactivé.</string>
+    <string name="perm_dnd">J\'ai besoin de l\'autorisation pour changer ne pas déranger. J\'ai ouvert le réglage : active Nico.</string>
+    <string name="tool_calc">Ça fait %1$s.</string>
+    <string name="tool_calc_unknown">Je n\'ai pas compris le calcul.</string>
+    <string name="tool_notifications_none">Tu n\'as aucune notification.</string>
+    <string name="ui_location">Position</string>
+    <string name="ui_location_sub">Approximative, pour la météo là où tu es</string>
+    <string name="ui_dnd">Ne pas déranger</string>
+    <string name="ui_dnd_sub">Pour que Nico puisse l\'activer et le désactiver</string>
 </resources>

@@ -49,7 +49,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MusicNote
@@ -110,6 +110,12 @@ fun ChatScreen(
     val uiState by viewModel.uiState.collectAsState()
     val obsidianToolsEnabled by viewModel.obsidianToolsEnabled.collectAsState()
     val wakeWordEnabled by viewModel.wakeWordEnabled.collectAsState()
+    val naturalVoice by viewModel.naturalVoice.collectAsState()
+    val voice by viewModel.voice.collectAsState()
+    val songRecognition by viewModel.songRecognition.collectAsState()
+    val webAnswers by viewModel.webAnswers.collectAsState()
+    val appLanguage by viewModel.appLanguage.collectAsState()
+    val spokenLanguages by viewModel.spokenLanguages.collectAsState()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -180,6 +186,17 @@ fun ChatScreen(
                 onObsidianToolsChange = viewModel::setObsidianToolsEnabled,
                 wakeWordEnabled = wakeWordEnabled,
                 onWakeWordChange = viewModel::setWakeWordEnabled,
+                naturalVoice = naturalVoice,
+                voice = voice,
+                songRecognition = songRecognition,
+                webAnswers = webAnswers,
+                onWebAnswersChange = viewModel::setWebAnswers,
+                appLanguage = appLanguage,
+                spokenLanguages = spokenLanguages,
+                onSpokenLanguagesChange = viewModel::setSpokenLanguages,
+                onSongRecognitionChange = viewModel::setSongRecognition,
+                onVoiceChange = viewModel::setVoice,
+                onNaturalVoiceChange = viewModel::setNaturalVoice,
                 onRequestToolPermissions = {
                     toolPermissionLauncher.launch(
                         arrayOf(
@@ -187,6 +204,7 @@ fun ChatScreen(
                             Manifest.permission.WRITE_CALENDAR,
                             Manifest.permission.READ_CONTACTS,
                             Manifest.permission.CALL_PHONE,
+                            Manifest.permission.ACCESS_COARSE_LOCATION,
                         ),
                     )
                 },
@@ -438,12 +456,11 @@ private fun WelcomeEmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         )
-        // Localized suggestion chips. Strings live in res/values/strings.xml (English) and
-        // res/values-es/strings.xml (Spanish); each chip showcases a registered tool.
+        // One chip per kind of tool, in the app language.
         val suggestions = listOf(
             Icons.Outlined.Timer to stringResource(R.string.suggestion_timer),
             Icons.Outlined.CalendarToday to stringResource(R.string.suggestion_calendar),
-            Icons.Outlined.Alarm to stringResource(R.string.suggestion_alarm),
+            Icons.Outlined.WbSunny to stringResource(R.string.suggestion_weather),
             Icons.Outlined.MusicNote to stringResource(R.string.suggestion_now_playing),
         )
         suggestions.forEach { (icon, prompt) ->

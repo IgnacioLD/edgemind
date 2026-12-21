@@ -18,7 +18,9 @@ import com.nico.assistant.R
 import com.nico.assistant.data.local.AppLanguage
 import com.nico.assistant.data.system.AssistantNotificationListener
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.nico.assistant.data.local.ToolPreferences
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,6 +31,8 @@ import javax.inject.Singleton
 class MusicTools @Inject constructor(
     @ApplicationContext private val context: Context,
     private val lang: AppLanguage,
+    private val songs: SongRecognizer,
+    private val prefs: ToolPreferences,
 ) {
     fun playMusic(query: String): String {
         val pm = context.packageManager
@@ -95,7 +99,23 @@ class MusicTools @Inject constructor(
 
     fun previousTrack(): String = transport(KeyEvent.KEYCODE_MEDIA_PREVIOUS, R.string.tool_music_previous)
 
+    // What the phone is playing, from its media session; otherwise, when allowed, what is playing
+    // around it, recognised through the microphone.
     fun nowPlaying(): String {
+        if (prefs.songRecognition.value) {
+            val playing = if (AssistantNotificationListener.isEnabled(context)) {
+                sessions().firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            } else {
+                null
+            }
+            val title = playing?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+            val artist = playing?.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+            return when {
+                title.isNotEmpty() && artist.isNotEmpty() -> lang.text(R.string.tool_now_playing, title, artist)
+                title.isNotEmpty() -> "$title."
+                else -> recognizeAround()
+            }
+        }
         if (!AssistantNotificationListener.isEnabled(context)) return lang.text(R.string.perm_notifications)
         val active = sessions().let { all ->
             all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: all.firstOrNull()
@@ -106,6 +126,17 @@ class MusicTools @Inject constructor(
             title.isEmpty() -> lang.text(R.string.tool_music_nothing)
             artist.isEmpty() -> "$title."
             else -> lang.text(R.string.tool_now_playing, title, artist)
+        }
+    }
+
+    private fun recognizeAround(): String {
+        if (!songs.hasMicPermission()) return lang.text(R.string.perm_microphone)
+        return try {
+            val song = songs.listenAndRecognize() ?: return lang.text(R.string.tool_song_unknown)
+            if (song.artist.isEmpty()) "${song.title}." else lang.text(R.string.tool_now_playing, song.title, song.artist)
+        } catch (e: IOException) {
+            Timber.w(e, "Song recognition failed")
+            lang.text(R.string.tool_web_offline)
         }
     }
 

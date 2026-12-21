@@ -27,7 +27,7 @@ VOICE_LOCALES = {"en": ("en_US", "en_GB"), "es": ("es_ES", "es_MX"), "pt": ("pt_
                  "fr": ("fr_FR",), "de": ("de_DE",), "it": ("it_IT",)}
 # Arguments the model copies out of the utterance. If the recognizer garbled one, the row has no
 # correct label any more and is dropped rather than teaching the model to invent the value.
-COPIED = {"query", "name", "title", "note", "text"}
+COPIED = {"query", "name", "title", "note", "text", "place"}
 
 
 def fold(text):

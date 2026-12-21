@@ -24,7 +24,7 @@ flowchart LR
     A([You speak]) --> B[Parakeet TDT v3<br/><sub>speech-to-text</sub>]
     B --> C[FunctionGemma 270M<br/><sub>fine-tuned router</sub>]
     C -->|one tool call| D[Tool<br/><sub>timer, music, calendar...</sub>]
-    D -->|sentence to say| E[Piper voice<br/><sub>text-to-speech</sub>]
+    D -->|sentence to say| E[Supertonic 3<br/><sub>text-to-speech</sub>]
     E --> F([Nico replies])
 ```
 
@@ -32,7 +32,7 @@ flowchart LR
 |---|---|---|
 | **Hear** | [Parakeet TDT v3](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8), int8, one model for all six languages | sherpa-onnx, CPU |
 | **Understand** | [FunctionGemma 270M](https://huggingface.co/google/functiongemma-270m-it), fine-tuned on Nico's tools in [`finetune/`](finetune) | LiteRT-LM, CPU |
-| **Speak** | A [Piper](https://github.com/rhasspy/piper) voice for the app language, platform TTS as fallback | sherpa-onnx |
+| **Speak** | [Supertonic 3](https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11), int8, one model with ten voices for all six languages; a [Piper](https://github.com/rhasspy/piper) voice and the platform TTS as fallbacks | sherpa-onnx, CPU |
 
 The router turns each utterance into one tool call and never writes prose. The sentence you hear is written by the tool, from the app's translated strings. A request the router doesn't map to a tool goes to the Wikipedia lookup (when enabled).
 
@@ -40,17 +40,19 @@ The router turns each utterance into one tool call and never writes prose. The s
 
 | | |
 |---|---|
-| **Time** | Set a timer or an alarm, say the time or date |
+| **Time** | Set or cancel a timer or an alarm, say the time or date |
 | **Reminders** | Remind you of something after a delay or at a time of day, today, tomorrow or on a weekday. Stored as a calendar event with an alert, so the calendar app shows the notification |
 | **Calendar** | Read or create events for today, tomorrow or a weekday name (no other dates yet) |
-| **Music** | Play or search a song, artist or album; pause, resume, next, previous; say what's playing (needs notification access). Prefers Metrolist or Poweramp when installed |
-| **Phone** | Set or nudge the media volume, flashlight, battery level, open an installed app by name |
-| **Contacts** | Say a contact's phone number, or call a contact |
+| **Music** | Play or search a song, artist or album; pause, resume, next, previous; say what's playing on the phone (needs notification access), or, when nothing is, recognise the song playing around you (Shazam, opt-out) |
+| **Phone** | Set or nudge the media volume, flashlight, do not disturb, battery level, open an installed app by name, read your latest notifications aloud |
+| **Contacts** | Say a contact's phone number, call a contact, or write a text message to one (it opens in the messaging app; you tap send) |
+| **Weather** | Now, today, tomorrow or a weekday, where you are (approximate location) or in a named place, from Open-Meteo |
+| **Sums** | Add, subtract, multiply, divide, percentages and square roots, worked out in code from what you said |
 | **Maps** | Open a place search in the maps app |
-| **Questions** | Read the first two sentences of the best-matching Wikipedia article; if none, open a web search in the browser. It is a lookup, not a general question answerer |
+| **Questions** | Read the first two sentences of the best-matching Wikipedia article. It is a lookup, not a general question answerer |
 | **Notes** | Read a note aloud or append to one, in an Obsidian vault at `/sdcard/Obsidian` (opt-in) |
 
-Nico registers as a `VoiceInteractionService`, so it can be set as the default assistant: the assist gesture opens its overlay, which listens, answers, and listens again briefly for up to three more requests. If a request leaves out something a tool needs ("set an alarm"), Nico asks for it ("At what time?"). A request that comes within two minutes of the previous one is routed with it as context, so "and tomorrow?" after "what do I have today" or "call her" after looking up a number work. That one previous request is all the memory there is.
+Nico registers as a `VoiceInteractionService`, so it can be set as the default assistant: the assist gesture opens its overlay, which listens, answers, and listens again briefly for up to three more requests. If a request leaves out something a tool needs ("set an alarm", "text Ana"), Nico asks for it ("At what time?", "What should it say?"). A request that comes within two minutes of the previous one is routed with it as context, so "and tomorrow?" after "what do I have today" or "what's the weather", or "call her" after looking up a number, work. That one previous request is all the memory there is.
 
 ### Accuracy
 
@@ -62,7 +64,8 @@ The current router (`multi-v6`) does not yet pass its own eval gates (`finetune/
 - **No analytics, crash SDKs or accounts.** The dependency list in [`android/app/build.gradle.kts`](android/app/build.gradle.kts) is AndroidX, Compose, Hilt, kotlinx, Room, DataStore, Timber (logcat only), LiteRT-LM, LiteRT and sherpa-onnx.
 - **Outbound requests:**
   - **Model downloads** on first launch, from pinned Hugging Face commits, each verified against its size and SHA-256 ([`models.manifest`](android/app/src/main/assets/models.manifest), [`ModelDownloader.kt`](android/app/src/main/kotlin/com/nico/assistant/data/local/ModelDownloader.kt)).
-  - **Wikipedia**, for requests that match no tool, while "web answers" is on (the default). The request text is sent to Wikipedia's search.
+  - **Wikipedia** for requests that match no tool, and **Open-Meteo** for the weather, while "Internet answers" is on (the default). Wikipedia gets the request text; Open-Meteo gets the named place, or the phone's approximate coordinates.
+  - **Shazam**, only when you ask what song is playing and the phone itself is not playing it, while "Recognise songs" is on (the default). Nico listens for up to 10 seconds and sends an audio fingerprint (spectral peaks, computed on the phone, as [SongRec](https://github.com/marin-m/SongRec) does), never the audio. Shazam's API is unofficial and may stop working.
 - **GPL-3.0-or-later.**
 
 ## Requirements
@@ -71,7 +74,7 @@ The current router (`multi-v6`) does not yet pass its own eval gates (`finetune/
 |---|---|
 | **Tested on** | Samsung Galaxy S22 (8 GB RAM) |
 | **Android** | 8.0+ (API 26), `arm64-v8a` only |
-| **Storage** | ~1 GB: Parakeet (~670 MB), router (~290 MB), one Piper voice (~63 MB) |
+| **Storage** | ~1.2 GB: Parakeet (~670 MB), router (~290 MB), Supertonic (~145 MB), one Piper voice (~63 MB) |
 
 ## Building
 
@@ -115,4 +118,4 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 
-GPL-3.0-or-later. See [`LICENSE`](LICENSE).
+GPL-3.0-or-later. See [`LICENSE`](LICENSE). The song fingerprinting is ported from [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0). The models are downloaded at runtime under their own licenses; the Supertonic 3 weights, for instance, are OpenRAIL-M.

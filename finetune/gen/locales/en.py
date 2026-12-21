@@ -120,7 +120,7 @@ T = {
     ],
     "answer_web": [
         "who is {person}", "who was {person}", "when was {person} born", "what is the capital of {country}",
-        "how many people live in {city}", "what's the weather in {city}", "tell me about {person}", "where is {city}",
+        "how many people live in {city}", "tell me about {person}", "where is {city}",
         "what is {thing}", "how does {thing} work", "explain {thing}", "what is the population of {country}",
         "search for {thing}", "what language do they speak in {country}", "how old is {person}",
         "what did {person} do", "look up {thing}", "how far is {city}", "is {city} bigger than {country}",
@@ -159,16 +159,13 @@ FIXED = {
                   ("half an hour timer", {"amount": 30, "unit": "minutes"})],
     "answer_web": [(u, {}) for u in [
         "how are you", "tell me a joke", "what's your name", "thank you", "what can you do",
-        "send an email to james", "call mom", "text sarah i'm running late", "translate hello to french",
-        "what's 15 times 12", "how many ounces in a cup", "what's the weather like", "will it rain tomorrow",
-        "what's the news today", "who won the game last night", "how do i make pancakes", "take a photo",
+        "send an email to james", "translate hello to french",
+        "how many ounces in a cup", "what's the news today", "who won the game last night", "how do i make pancakes", "take a photo",
         "turn on wifi", "turn on bluetooth", "how tall is mount everest",
-        "what is the meaning of life", "write a poem about the sea", "good morning", "remind me to buy milk",
-        "what year did world war two end", "how old is the universe", "spell necessary",
-        "what's the square root of 144", "order a pizza", "book a taxi", "how many calories in an apple",
+        "what is the meaning of life", "write a poem about the sea", "good morning", "what year did world war two end", "how old is the universe", "spell necessary",
+        "order a pizza", "book a taxi", "how many calories in an apple",
         "define serendipity", "sing a song", "are you there", "never mind", "what movies are in theaters",
-        "convert 10 miles to kilometers", "how do i tie a tie", "why is the sky blue", "send a message to dad",
-        "what's the traffic like", "how do you spell rhythm", "who invented the telephone", "i'm bored",
+        "convert 10 miles to kilometers", "how do i tie a tie", "why is the sky blue", "what's the traffic like", "how do you spell rhythm", "who invented the telephone", "i'm bored",
     ]],
 }
 
@@ -212,3 +209,20 @@ INCOMPLETE = {'set_alarm': ['set an alarm', 'wake me up', 'set my alarm', 'creat
 ANSWER = {'set_alarm': ['{time}', '{time} please', 'make it {time}', 'uh {time}', 'set it {time}'], 'set_timer': ['{dur}', 'for {dur}', '{dur} please', 'make it {dur}', 'uh {dur}'], 'call_contact': ['{name}', 'call {name}', '{name} please', 'to {name}', 'uh {name}'], 'set_reminder': ['{when}', '{when} please', 'remind me {when}', 'uh {when}', 'do it {when}']}
 FOLLOW = {'read_agenda': ['and {day}', 'what about {day}', 'and {day}?', 'how about {day}', 'and what do i have {day}'], 'set_alarm': ['and another one {time}', 'another one {time}', 'one more {time}', 'and one more {time}', 'add another {time}'], 'set_timer': ['and another one for {dur}', 'another one for {dur}', 'one more for {dur}', 'and a second one for {dur}', 'add another for {dur}'], 'lookup_contact': ["and {name}'s", 'what about {name}', 'and {name}?', "and {name}'s number", "also {name}'s"]}
 CALL_IT = ['call them', 'call her', 'call him', 'ok call', 'call that number', 'dial it', 'go ahead and call', 'ring them', 'call her now', 'phone him']
+
+# Added with weather, messages, cancelling, do not disturb, sums and notifications.
+for _t in ("get_weather", "send_message", "cancel_timer", "cancel_alarm", "read_notifications", "calculate"):
+    assert _t not in T
+T["get_weather"] = ["what's the weather", "what's the weather like", "how's the weather", "will it rain", "do i need an umbrella", "is it going to rain", "how hot is it outside", "what's the temperature outside", "weather forecast", "is it cold outside", "what's the weather {day}", "will it rain {day}", "what's the forecast {day}", "how cold will it be {day}", "what's the weather in {place}", "how's the weather in {place}", "is it raining in {place}", "weather in {place} {day}", "what's the temperature in {place}", "will it rain in {place} {day}", "what's the forecast for {place}", "is it sunny in {place}", "do i need a jacket {day}"]
+T["send_message"] = ["send a message to {name} saying {text}", "text {name} {text}", "message {name} that {text}", "send {name} a text saying {text}", "write to {name} that {text}", "text {name} saying {text}", "send a whatsapp to {name} saying {text}", "tell {name} by message that {text}", "send {name} a message that says {text}", "send a message to {name}", "text {name}", "message {name}", "send {name} a message", "write a message to {name}", "send a text to {name}"]
+T["cancel_timer"] = ["cancel the timer", "stop the timer", "turn off the timer", "delete the timer", "cancel my timer", "remove the timer", "stop the countdown", "cancel the countdown", "get rid of the timer", "end the timer", "kill the timer", "dismiss the timer"]
+T["cancel_alarm"] = ["cancel my alarm", "turn off my alarm", "delete the alarm", "remove my alarm", "cancel the alarm", "turn off the alarm for tomorrow", "i don't need the alarm anymore", "switch off the alarm", "disable my alarm", "dismiss the alarm", "delete my alarm for tomorrow", "get rid of my alarm"]
+T["read_notifications"] = ["read my notifications", "what notifications do i have", "do i have any messages", "read my messages", "any new messages", "what did i miss", "check my notifications", "read me my notifications", "who messaged me", "have i got any notifications", "any notifications", "read the latest messages"]
+T["calculate"] = ["what's {a} plus {b}", "what is {a} times {b}", "{a} times {b}", "{a} plus {b}", "{a} minus {b}", "what's {a} divided by {b}", "how much is {a} times {b}", "calculate {a} times {b}", "what's {pct}% of {a}", "what is {pct} percent of {a}", "square root of {a}", "what's the square root of {a}", "{a} divided by {b}", "how much is {a} minus {b}", "add {a} and {b}", "multiply {a} by {b}", "divide {a} by {b}"]
+FIXED["set_do_not_disturb"] = [(u, {"on": True}) for u in ["turn on do not disturb", "do not disturb on", "enable do not disturb", "activate do not disturb", "silence my notifications", "put the phone on do not disturb", "switch on do not disturb", "mute all notifications", "i don't want to be disturbed", "go into do not disturb"]] + \
+    [(u, {"on": False}) for u in ["turn off do not disturb", "disable do not disturb", "do not disturb off", "switch off do not disturb", "deactivate do not disturb", "unmute notifications", "turn notifications back on", "end do not disturb", "stop do not disturb", "exit do not disturb"]]
+TOWNS = ["london", "new york", "manchester", "seattle", "miami", "edinburgh", "denver", "austin", "vancouver", "glasgow"]
+MESSAGE_TEXT = ["i'm running late", "i'm on my way", "call me when you can", "i'm home", "see you tonight", "happy birthday", "dinner is ready", "i forgot my keys", "please buy bread", "thanks for everything", "i'm at the station", "let's meet tomorrow", "i'll call you later", "don't forget the meeting", "i'll be there in ten minutes"]
+INCOMPLETE["send_message"] = ["send a message to {name}", "text {name}", "message {name}", "write to {name}", "send {name} a message", "send a text to {name}"]
+ANSWER["send_message"] = ["{text}", "tell them {text}", "say {text}", "that {text}", "just say {text}"]
+FOLLOW["get_weather"] = ["and {day}", "what about {day}", "and in {place}", "what about in {place}", "and {day} in {place}"]

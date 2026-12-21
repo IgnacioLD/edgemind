@@ -11,6 +11,7 @@ class ToolSupportTest {
     @Test
     fun `fold strips accents and case`() {
         assertThat(" José Muñoz ".fold()).isEqualTo("jose munoz")
+        assertThat("Jeremy,  hermano.".fold()).isEqualTo("jeremy hermano")
     }
 
     @Test
@@ -40,5 +41,13 @@ class ToolSupportTest {
         assertThat(reminderDate(null, LocalTime.of(9, 0), now)).isEqualTo(LocalDate.of(2026, 12, 7))
         assertThat(reminderDate("tomorrow", LocalTime.of(9, 0), now)).isEqualTo(LocalDate.of(2026, 12, 7))
         assertThat(reminderDate("monday", LocalTime.of(9, 0), now)).isEqualTo(LocalDate.of(2026, 12, 7))
+    }
+
+    @Test
+    fun `searchTerms keeps the topic of a question`() {
+        assertThat(searchTerms("¿Quién fue Napoleón?", "es")).isEqualTo("Napoleón")
+        assertThat(searchTerms("háblame de la torre Eiffel", "es")).isEqualTo("torre Eiffel")
+        assertThat(searchTerms("Wer war Goethe?", "de")).isEqualTo("Goethe")
+        assertThat(searchTerms("qué es", "es")).isEqualTo("qué es")
     }
 }

@@ -27,19 +27,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material3.AlertDialog
+import com.nico.assistant.data.local.AppLanguage
+import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -92,6 +103,17 @@ fun SettingsSheet(
     onObsidianToolsChange: (Boolean) -> Unit,
     wakeWordEnabled: Boolean,
     onWakeWordChange: (Boolean) -> Unit,
+    naturalVoice: Boolean,
+    onNaturalVoiceChange: (Boolean) -> Unit,
+    voice: Int,
+    onVoiceChange: (Int) -> Unit,
+    songRecognition: Boolean,
+    onSongRecognitionChange: (Boolean) -> Unit,
+    webAnswers: Boolean,
+    onWebAnswersChange: (Boolean) -> Unit,
+    appLanguage: String,
+    spokenLanguages: Set<String>,
+    onSpokenLanguagesChange: (Set<String>) -> Unit,
     onRequestToolPermissions: () -> Unit,
     onReplayOnboarding: () -> Unit,
     onRunBenchmark: () -> Unit,
@@ -121,6 +143,10 @@ fun SettingsSheet(
     val contactsGranted = remember(refreshTick) {
         isPermissionGranted(context, android.Manifest.permission.READ_CONTACTS) &&
             isPermissionGranted(context, android.Manifest.permission.CALL_PHONE)
+    }
+    val locationGranted = remember(refreshTick) { isPermissionGranted(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val dndGranted = remember(refreshTick) {
+        context.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted
     }
     val notificationListenerEnabled = remember(refreshTick) { isNotificationListenerEnabled(context) }
     val isDefaultAssistant = remember(refreshTick) { isDefaultAssistant(context) }
@@ -175,12 +201,35 @@ fun SettingsSheet(
                 )
                 Divider()
                 ActionRow(
+                    icon = Icons.Filled.LocationOn,
+                    title = stringResource(R.string.ui_location),
+                    subtitle = stringResource(R.string.ui_location_sub),
+                    pill = if (locationGranted) StatusPill.Granted else StatusPill.Optional,
+                    trailing = if (locationGranted) TrailingIcon.OpenExternal else TrailingIcon.Chevron,
+                    onClick = if (locationGranted) ({ openAppDetails(context) }) else onRequestToolPermissions,
+                )
+                Divider()
+                ActionRow(
                     icon = Icons.Filled.MusicNote,
                     title = stringResource(R.string.ui_music),
                     subtitle = stringResource(R.string.ui_music_sub),
                     pill = if (notificationListenerEnabled) StatusPill.Granted else StatusPill.Required,
                     trailing = TrailingIcon.OpenExternal,
                     onClick = { openNotificationListenerSettings(context) },
+                )
+                Divider()
+                ActionRow(
+                    icon = Icons.Filled.DoNotDisturbOn,
+                    title = stringResource(R.string.ui_dnd),
+                    subtitle = stringResource(R.string.ui_dnd_sub),
+                    pill = if (dndGranted) StatusPill.Granted else StatusPill.Optional,
+                    trailing = TrailingIcon.OpenExternal,
+                    onClick = {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    },
                 )
                 Divider()
                 ActionRow(
@@ -215,6 +264,62 @@ fun SettingsSheet(
                     subtitle = stringResource(R.string.ui_wake_sub),
                     checked = wakeWordEnabled,
                     onCheckedChange = onWakeWordChange,
+                )
+                Divider()
+                ToggleRow(
+                    icon = Icons.Filled.Public,
+                    title = stringResource(R.string.ui_web),
+                    subtitle = stringResource(R.string.ui_web_sub),
+                    checked = webAnswers,
+                    onCheckedChange = onWebAnswersChange,
+                )
+                Divider()
+                ToggleRow(
+                    icon = Icons.Filled.MusicNote,
+                    title = stringResource(R.string.ui_song),
+                    subtitle = stringResource(R.string.ui_song_sub),
+                    checked = songRecognition,
+                    onCheckedChange = onSongRecognitionChange,
+                )
+                Divider()
+                var pickingLanguages by remember { mutableStateOf(false) }
+                ActionRow(
+                    icon = Icons.Filled.Translate,
+                    title = stringResource(R.string.ui_languages),
+                    subtitle = AppLanguage.SUPPORTED.filter { it in spokenLanguages || it == appLanguage }
+                        .joinToString(", ") { languageName(it) },
+                    pill = null,
+                    trailing = TrailingIcon.Chevron,
+                    onClick = { pickingLanguages = true },
+                )
+                if (pickingLanguages) {
+                    LanguagePicker(
+                        appLanguage = appLanguage,
+                        selected = spokenLanguages,
+                        onChange = onSpokenLanguagesChange,
+                        onDismiss = { pickingLanguages = false },
+                    )
+                }
+                Divider()
+                var pickingVoice by remember { mutableStateOf(false) }
+                ActionRow(
+                    icon = Icons.Filled.RecordVoiceOver,
+                    title = stringResource(R.string.ui_voice),
+                    subtitle = voiceLabel(voice),
+                    pill = null,
+                    trailing = TrailingIcon.Chevron,
+                    onClick = { pickingVoice = true },
+                )
+                if (pickingVoice) {
+                    VoicePicker(selected = voice, onSelect = onVoiceChange, onDismiss = { pickingVoice = false })
+                }
+                Divider()
+                ToggleRow(
+                    icon = Icons.Filled.GraphicEq,
+                    title = stringResource(R.string.ui_natural_voice),
+                    subtitle = stringResource(R.string.ui_natural_voice_sub),
+                    checked = naturalVoice,
+                    onCheckedChange = onNaturalVoiceChange,
                 )
             }
 
@@ -410,6 +515,86 @@ private fun ActionRow(
             modifier = Modifier.size(18.dp),
         )
     }
+}
+
+// Men's voices first: Nico is a man's name. Ids are Supertonic's: 5-9 men, 0-4 women.
+private val VOICES = listOf(5, 6, 7, 8, 9, 0, 1, 2, 3, 4)
+
+@Composable
+private fun voiceLabel(id: Int): String =
+    if (id >= 5) stringResource(R.string.ui_voice_man, id - 4) else stringResource(R.string.ui_voice_woman, id + 1)
+
+// Tapping a voice selects it and plays a sample; the dialog stays open to compare.
+@Composable
+private fun VoicePicker(selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ui_voice)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(R.string.ui_voice_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                VOICES.forEach { id ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(id) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = id == selected, onClick = { onSelect(id) })
+                        Spacer(Modifier.width(8.dp))
+                        Text(voiceLabel(id), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_done)) } },
+    )
+}
+
+// Each language in its own name ("Español", "Deutsch"), as language pickers usually show them.
+private fun languageName(tag: String): String =
+    java.util.Locale.forLanguageTag(tag).let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.titlecase(it) } }
+
+// The app language stays on: menus and the fallback reply use it.
+@Composable
+private fun LanguagePicker(appLanguage: String, selected: Set<String>, onChange: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.ui_languages)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(R.string.ui_languages_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                AppLanguage.SUPPORTED.forEach { tag ->
+                    val fixed = tag == appLanguage
+                    val checked = fixed || tag in selected
+                    val toggle = { onChange(if (checked) selected - tag else selected + tag) }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !fixed, onClick = toggle)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = { toggle() }, enabled = !fixed)
+                        Spacer(Modifier.width(8.dp))
+                        Text(languageName(tag), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ui_done)) } },
+    )
 }
 
 @Composable

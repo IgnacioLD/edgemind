@@ -131,7 +131,7 @@ T = {
     ],
     "answer_web": [
         "quién es {person}", "quién fue {person}", "cuándo nació {person}", "cuál es la capital de {country}",
-        "cuánta gente vive en {city}", "qué tiempo hace en {city}", "háblame de {person}", "dónde está {city}",
+        "cuánta gente vive en {city}", "háblame de {person}", "dónde está {city}",
         "qué es {thing}", "cómo funciona {thing}", "explícame {thing}", "cuál es la población de {country}",
         "busca {thing}", "qué idioma se habla en {country}", "cuántos años tiene {person}", "qué hizo {person}",
         "busca información sobre {thing}", "a qué distancia está {city}", "es {city} más grande que {country}",
@@ -170,17 +170,14 @@ FIXED = {
                   ("media hora de temporizador", {"amount": 30, "unit": "minutes"})],
     "answer_web": [(u, {}) for u in [
         "cómo estás", "cuéntame un chiste", "cómo te llamas", "gracias", "qué puedes hacer",
-        "manda un correo a javier", "llama a mamá", "escribe a lucía que llego tarde",
-        "traduce hola al francés", "cuánto es 15 por 12", "cuántos gramos tiene una onza", "qué tiempo hace",
-        "va a llover mañana", "qué noticias hay hoy", "quién ganó el partido de anoche", "cómo se hacen las tortitas",
+        "manda un correo a javier", "traduce hola al francés", "cuántos gramos tiene una onza", "qué noticias hay hoy", "quién ganó el partido de anoche", "cómo se hacen las tortitas",
         "haz una foto", "enciende el wifi", "activa el bluetooth", "cuánto mide el everest",
         "cuál es el sentido de la vida", "escribe un poema sobre el mar", "buenos días",
-        "recuérdame comprar leche", "en qué año terminó la segunda guerra mundial", "qué edad tiene el universo",
-        "cómo se escribe exhausto", "cuál es la raíz cuadrada de 144", "pide una pizza", "pide un taxi",
+        "en qué año terminó la segunda guerra mundial", "qué edad tiene el universo",
+        "cómo se escribe exhausto", "pide una pizza", "pide un taxi",
         "cuántas calorías tiene una manzana", "qué significa efímero", "canta una canción", "estás ahí",
         "déjalo", "qué películas hay en el cine", "convierte 10 millas a kilómetros",
-        "cómo se hace el nudo de la corbata", "por qué el cielo es azul", "manda un mensaje a papá",
-        "cómo está el tráfico", "cómo se escribe zanahoria", "quién inventó el teléfono", "me aburro",
+        "cómo se hace el nudo de la corbata", "por qué el cielo es azul", "cómo está el tráfico", "cómo se escribe zanahoria", "quién inventó el teléfono", "me aburro",
     ]],
 }
 
@@ -227,3 +224,20 @@ INCOMPLETE = {'set_alarm': ['pon una alarma', 'despiértame', 'ponme el desperta
 ANSWER = {'set_alarm': ['{time}', 'pues {time}', '{time} por favor', 'ponla {time}', 'vale {time}'], 'set_timer': ['{dur}', 'de {dur}', 'pues {dur}', '{dur} por favor', 'ponlo de {dur}'], 'call_contact': ['a {name}', '{name}', 'a {name} por favor', 'pues a {name}', 'llama a {name}'], 'set_reminder': ['{when}', 'pues {when}', '{when} por favor', 'vale {when}', 'recuérdamelo {when}']}
 FOLLOW = {'read_agenda': ['y {day}', '¿y {day}?', 'y para {day}', 'qué tal {day}', 'y qué tengo {day}'], 'set_alarm': ['y otra {time}', 'pon otra {time}', 'y una más {time}', 'otra {time}', 'añade otra {time}'], 'set_timer': ['y otro de {dur}', 'pon otro de {dur}', 'otro de {dur}', 'y uno de {dur}', 'añade otro de {dur}'], 'lookup_contact': ['y el de {name}', '¿y {name}?', 'y el número de {name}', 'también el de {name}', 'y el teléfono de {name}']}
 CALL_IT = ['llámale', 'llámala', 'llámalo', 'pues llámale', 'márcale', 'llama a ese número', 'llámala ahora', 'vale llámale', 'haz la llamada', 'llámale ya']
+
+# Added with weather, messages, cancelling, do not disturb, sums and notifications.
+for _t in ("get_weather", "send_message", "cancel_timer", "cancel_alarm", "read_notifications", "calculate"):
+    assert _t not in T
+T["get_weather"] = ["qué tiempo hace", "qué tiempo va a hacer", "va a llover", "necesito paraguas", "cuántos grados hace", "qué temperatura hace fuera", "hace frío fuera", "dime el tiempo", "cómo está el tiempo", "previsión del tiempo", "qué tiempo hará {day}", "va a llover {day}", "qué temperatura hará {day}", "el tiempo para {day}", "qué tiempo hace en {place}", "está lloviendo en {place}", "cuántos grados hace en {place}", "el tiempo en {place}", "qué tiempo hará en {place} {day}", "va a llover en {place} {day}", "previsión para {place}", "hace sol en {place}", "necesito chaqueta {day}"]
+T["send_message"] = ["manda un mensaje a {name} que diga {text}", "escríbele a {name} que {text}", "dile a {name} por mensaje que {text}", "mándale un mensaje a {name} diciendo {text}", "envía a {name} el mensaje {text}", "manda un whatsapp a {name} que {text}", "escribe a {name} {text}", "mensaje para {name} que {text}", "manda un sms a {name} diciendo que {text}", "manda un mensaje a {name}", "escríbele a {name}", "mándale un mensaje a {name}", "envía un mensaje a {name}", "escribe un mensaje a {name}", "manda un sms a {name}"]
+T["cancel_timer"] = ["cancela el temporizador", "quita el temporizador", "para el temporizador", "apaga el temporizador", "borra el temporizador", "detén el temporizador", "anula el temporizador", "elimina el temporizador", "cancela la cuenta atrás", "para la cuenta atrás", "quita la cuenta atrás", "ya no necesito el temporizador"]
+T["cancel_alarm"] = ["cancela la alarma", "quita la alarma", "apaga la alarma", "borra la alarma", "elimina la alarma", "desactiva la alarma", "quita el despertador", "cancela el despertador", "desactiva el despertador", "ya no necesito la alarma", "anula la alarma", "quita la alarma de mañana"]
+T["read_notifications"] = ["lee mis notificaciones", "qué notificaciones tengo", "tengo mensajes", "lee mis mensajes", "tengo algún mensaje nuevo", "qué me he perdido", "léeme las notificaciones", "quién me ha escrito", "hay notificaciones nuevas", "mira mis notificaciones", "léeme los mensajes", "tengo notificaciones"]
+T["calculate"] = ["cuánto es {a} más {b}", "cuánto es {a} por {b}", "{a} por {b}", "{a} más {b}", "{a} menos {b}", "cuánto es {a} entre {b}", "cuánto son {a} por {b}", "calcula {a} por {b}", "cuánto es el {pct}% de {a}", "cuánto es el {pct} por ciento de {a}", "raíz cuadrada de {a}", "cuál es la raíz cuadrada de {a}", "{a} entre {b}", "cuánto es {a} menos {b}", "suma {a} y {b}", "multiplica {a} por {b}", "divide {a} entre {b}"]
+FIXED["set_do_not_disturb"] = [(u, {"on": True}) for u in ["activa no molestar", "pon el modo no molestar", "modo no molestar", "activa el modo no molestar", "silencia las notificaciones", "no quiero que me molesten", "pon el no molestar", "enciende no molestar", "pon el móvil en no molestar", "activa el no molestar"]] + \
+    [(u, {"on": False}) for u in ["desactiva no molestar", "quita el modo no molestar", "quita el no molestar", "desactiva el modo no molestar", "apaga no molestar", "vuelve a activar las notificaciones", "sal del modo no molestar", "ya pueden molestarme", "apaga el modo no molestar", "desactiva el no molestar"]]
+TOWNS = ["sevilla", "valencia", "bilbao", "málaga", "zaragoza", "granada", "salamanca", "alicante", "santander", "londres"]
+MESSAGE_TEXT = ["llego tarde", "estoy de camino", "llámame cuando puedas", "ya estoy en casa", "nos vemos esta noche", "feliz cumpleaños", "la cena está lista", "me he dejado las llaves", "compra pan", "gracias por todo", "estoy en la estación", "quedamos mañana", "te llamo luego", "no te olvides de la reunión", "llego en diez minutos"]
+INCOMPLETE["send_message"] = ["manda un mensaje a {name}", "escríbele a {name}", "mándale un mensaje a {name}", "envía un mensaje a {name}", "escribe a {name}", "manda un whatsapp a {name}"]
+ANSWER["send_message"] = ["{text}", "que {text}", "dile que {text}", "pon que {text}", "pues que {text}"]
+FOLLOW["get_weather"] = ["y {day}", "¿y {day}?", "y en {place}", "¿y en {place}?", "y {day} en {place}"]

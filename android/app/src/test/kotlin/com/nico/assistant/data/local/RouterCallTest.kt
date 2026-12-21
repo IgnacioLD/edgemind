@@ -44,4 +44,17 @@ class RouterCallTest {
         assertThat(routerInput("set an alarm", 1_000, "at 7", 1_000 + CONTEXT_WINDOW_MS + 1)).isEqualTo("at 7")
         assertThat(routerInput(null, 0, "what time is it", 5_000)).isEqualTo("what time is it")
     }
+
+    @Test
+    fun `context only when the request alone is not enough`() {
+        // Stands on its own: never mixed with the previous request.
+        assertThat(needsContext(false, RouterCall("lookup_contact", mapOf("name" to "Jeremy Yoigo")))).isFalse()
+        // A reminder without a time is a new request; the tool asks when.
+        assertThat(needsContext(false, RouterCall("set_reminder", mapOf("text" to "call the dentist")))).isFalse()
+        // "call her", "and tomorrow?", and any answer to a question Nico asked.
+        assertThat(needsContext(false, RouterCall("call_contact", emptyMap()))).isTrue()
+        assertThat(needsContext(false, RouterCall("answer_web", emptyMap()))).isTrue()
+        assertThat(needsContext(false, null)).isTrue()
+        assertThat(needsContext(true, RouterCall("get_time", emptyMap()))).isTrue()
+    }
 }

@@ -48,7 +48,38 @@ class ToolPreferences @Inject constructor(
         _wakeWordEnabled.value = enabled
     }
 
+    // Off by default: a fuller voice that takes a moment longer to start speaking.
+    private val _naturalVoice = MutableStateFlow(prefs.getBoolean(KEY_NATURAL_VOICE, false))
+    val naturalVoice: StateFlow<Boolean> = _naturalVoice.asStateFlow()
+
+    fun setNaturalVoice(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NATURAL_VOICE, enabled).apply()
+        _naturalVoice.value = enabled
+    }
+
+    // Which Supertonic voice speaks: 0-4 are women's voices, 5-9 men's. M1 by default.
+    private val _voice = MutableStateFlow(prefs.getInt(KEY_VOICE, 5))
+    val voice: StateFlow<Int> = _voice.asStateFlow()
+
+    fun setVoice(id: Int) {
+        prefs.edit().putInt(KEY_VOICE, id).apply()
+        _voice.value = id
+    }
+
+    // On by default but only used when asked what song is playing: it sends an audio signature
+    // (not audio) to Shazam.
+    private val _songRecognition = MutableStateFlow(prefs.getBoolean(KEY_SONG, true))
+    val songRecognition: StateFlow<Boolean> = _songRecognition.asStateFlow()
+
+    fun setSongRecognition(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SONG, enabled).apply()
+        _songRecognition.value = enabled
+    }
+
     private companion object {
+        const val KEY_SONG = "song_recognition"
+        const val KEY_VOICE = "voice"
+        const val KEY_NATURAL_VOICE = "natural_voice"
         const val KEY_WAKE = "wake_word_enabled"
         const val PREFS_NAME = "nico_tools"
         const val KEY_OBSIDIAN = "obsidian_enabled"
